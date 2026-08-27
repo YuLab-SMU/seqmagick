@@ -1,3 +1,12 @@
+# seqmagick 0.1.9
+
++ `fa_summary()` to summarize sequences (count, length range, GC content and ambiguous character proportion) (2026-08-27, Thu)
++ `fa_read()` and `fa_write()` support compressed files (.gz, .bz2, .xz) transparently (2026-08-27, Thu)
++ add testthat test suite covering reading/writing, format conversions, renaming and summaries (2026-08-27, Thu)
++ remove 'magrittr' dependency, use base pipe (`|>`) (2026-08-27, Thu)
++ `bs_rename()` and `fa_rename()` default to `sep=NULL` and `position=NULL`; unmatched names are kept unchanged (2026-08-27, Thu)
++ bug fix: keep original names for unmatched entries when both `sep` and `position` are set (2026-08-27, Thu)
+
 # seqmagick 0.1.8
 
 + `ncbi_fa_read()` to download FASTA sequences by accession number and read them as sequence objects (2026-01-31, Sat)

@@ -12,7 +12,7 @@
 ##' @importFrom utils read.delim
 ##' @export
 ##' @author Guangchuang Yu
-fa_rename <- function(fasfile, mapping_file, position, sep, mode, outfile) {
+fa_rename <- function(fasfile, mapping_file, position=NULL, sep=NULL, mode="replace", outfile) {
     x <- fa_read(fasfile)
     mapping <- read.delim(mapping_file, header=FALSE, stringsAsFactors=FALSE)
     y <- bs_rename(x, mapping, position, sep, mode)
@@ -34,19 +34,19 @@ fa_rename <- function(fasfile, mapping_file, position, sep, mode, outfile) {
 ##' @return BStringSet
 ##' @export
 ##' @author Guangchuang Yu
-bs_rename <- function(x, mapping, position, sep, mode) {
+bs_rename <- function(x, mapping, position=NULL, sep=NULL, mode="replace") {
     mode <- match.arg(mode, c("replace", "prefix", "suffix"))
 
     nn <- names(x)
 
-    if (missing(sep)) {
+    if (is.null(sep)) {
         id <- names(x)
     } else {
         id <- sapply(tokenize(nn, sep), function(y) y[1])
     }
 
-    if (!missing(position)) {
-        if (missing(sep))
+    if (!is.null(position)) {
+        if (is.null(sep))
             stop("separator should be provided")
 
         tk <- sapply(tokenize(nn, sep), function(y) y[position])
@@ -70,8 +70,8 @@ bs_rename <- function(x, mapping, position, sep, mode) {
         id2 <- sapply(tks, paste0, collapse=sep)
 
     } else {
+        i <- match(id, mapping[,1])
         if (mode == "replace") {
-            i <- match(id, mapping[,1])
             id2 <- mapping[i, 2]
         } else if (mode == "prefix") {
             id2 <- paste(mapping[i,2], id, sep="")
@@ -80,7 +80,8 @@ bs_rename <- function(x, mapping, position, sep, mode) {
         }
     }
     id2 <- as.character(id2)
-    ii <- is.na(id2)
+    ## unmatched entries may embed 'NA' (with position) or be NA outright
+    ii <- is.na(id2) | is.na(i)
     if (any(ii)) {
         message(sum(ii), " sequences failed to rename, original name will be kept...")
         id2[ii] <- names(x)[ii]

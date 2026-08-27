@@ -1,0 +1,102 @@
+---
+output:
+  github_document:
+    html_preview: false
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, results = "asis", message = FALSE, warning = FALSE)
+pkg <- read.dcf("DESCRIPTION", fields = "Package")[1]
+title <- read.dcf("DESCRIPTION", fields = "Title")[1]
+description <- read.dcf("DESCRIPTION", fields = "Description")[1]
+URL <- read.dcf('DESCRIPTION', fields = 'URL')[1]
+owner <- strsplit(URL, "/")[[1]][4]
+gh <- sprintf("%s/%s", owner, pkg)
+```
+
+# `r pkg`: `r title`
+
+<!-- badges: start -->
+[![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/`r pkg`)](https://cran.r-project.org/package=`r pkg`)
+[![CRAN_Download_Badge](https://cranlogs.r-pkg.org/badges/grand-total/`r pkg`?color=green)](https://cran.r-project.org/package=`r pkg`)
+[![GitHub release](https://img.shields.io/github/release/`r gh`.svg)](https://github.com/`r gh`/releases)
+<!-- badges: end -->
+
+`r description`
+
+## :page_facing_up: Supported file formats
+
+| Format | Read | Write |
+|:-------|:-----|:------|
+| FASTA (.fas/.fa/.fasta) | :heavy_check_mark: | :heavy_check_mark: |
+| PHYLIP (.phy) | :heavy_check_mark: | :heavy_check_mark: |
+| CLUSTAL (.clw) | :heavy_check_mark: | - |
+| STOCKHOLM (.sth) | :heavy_check_mark: | - |
+| MEGA (.meg) | :heavy_check_mark: | - |
+| GenBank (.gb) | :heavy_check_mark: | - |
+| NCBI (online) | :heavy_check_mark: | - |
+
+Both sequential and interleaved layouts are supported for FASTA and PHYLIP. Compressed files (`gzip`, `bzip2`, `xz`) are handled transparently.
+
+
+## :writing_hand: Authors
+
+YuLab\@SMU  <https://yulab-smu.top>
+
+
+## :hammer: Installation
+
+Install from CRAN:
+
+```R
+install.packages("`r pkg`")
+```
+
+Or grab the development version from GitHub:
+
+```R
+if (!requireNamespace("remotes", quietly=TRUE))
+    install.packages("remotes")
+remotes::install_github("`r gh`")
+```
+
+## :bulb: Quick Examples
+
+```R
+library(`r pkg`)
+
+fas <- system.file("extdata/HA.fas", package = "`r pkg`")
+
+## reading/writing FASTA files
+x <- fa_read(fas)
+fa_write(x[1:5], "sub.fa.gz")     # gzip/bzip2/xz supported
+
+## a quick summary (counts, lengths, GC content)
+fa_summary(fas)
+
+## sequence manipulation
+bs_filter(x, 'ATGAAAGTAAAA', by='sequence')   # keep matching sequences
+
+## renaming sequences via two-column mapping
+map <- data.frame(old = names(x)[1:2],
+                  new = c("HA_HK", "HA_BR"))
+y <- bs_rename(x, map)
+
+## format conversion (requires aligned sequences)
+fas2phy("aln.fas", "aln.phy")
+phy2fas("aln.phy", "aln.fas")
+
+## download nucleotide records from NCBI
+seqs <- ncbi_fa_read(acc = c("AB115403", "CY084969"))
+```
+
+For more details, please see the [online vignette](https://cran.r-project.org/web/packages/`r pkg`/vignettes/`r pkg`.html).
+
+If you use ``r pkg``, please cite:
+
+> `r paste(format(utils::citation(pkg), style = "text"), collapse = "\n> ")`
+
+<br>
+

@@ -18,7 +18,7 @@
 ##' consensus(aln)
 ##' }
 consensus <- function(x, type="DNA") {
-    BStringSet(x) %>% bs_consensus
+    bs_consensus(BStringSet(x))
 }
 
 ##' consensus of aligned sequences
@@ -73,7 +73,6 @@ bs_consensus <- function(x, type="DNA", r=1) {
     paste0(cns, collapse='')
 }
 
-##' @importFrom magrittr %>%
 DNA_ambiguity_code <- function(NT) {
     ## M          A or C
     ## R          A or G

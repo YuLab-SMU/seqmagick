@@ -114,17 +114,30 @@ phy_write_interleaved <- function(x, outfile) {
     close(out)
 }
 
-##' @importFrom Biostrings writeXStringSet
 fa_write_interleaved <- function(x, outfile) {
-    writeXStringSet(x, filepath=outfile)
+    out <- .seq_connection(outfile, "w")
+    on.exit(close(out))
+    seqs <- as.character(x)
+    w <- 60L
+    for (i in seq_along(seqs)) {
+        writeLines(paste0(">", names(x)[i]), out)
+        n <- nchar(seqs[i])
+        if (n <= w) {
+            writeLines(seqs[i], out)
+        } else {
+            from <- seq(1L, n, by=w)
+            to <- pmin(from + w - 1L, n)
+            writeLines(substring(seqs[i], from, to), out)
+        }
+    }
 }
 
 fa_write_sequential <- function(x, outfile) {
-    out <- file(outfile, "w")
+    out <- .seq_connection(outfile, "w")
     desc <- names(x)
 
     for (i in seq_along(desc)) {
-        writeLines(paste('>', desc[i]), out)
+        writeLines(paste0('>', desc[i]), out)
         writeLines(toString(x[i]), out)
     }
     

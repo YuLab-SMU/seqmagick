@@ -24,10 +24,9 @@ replaceInside <- function(fasfile, from="-", to="N", outfile=NULL) {
 }
 
 ##' @importFrom Biostrings DNAStringSet
-##' @importFrom magrittr %>%
 replaceInside.DNAStringSet <- function(x, from, to) {
-    strings <- sapply(1:length(x), function(i) toString(x[i])) %>%
-        sapply(., replaceInside.character, from=from, to=to)
+    strings <- sapply(seq_along(x), function(i)
+        replaceInside.character(toString(x[i]), from=from, to=to))
     names(strings) <- names(x)
     DNAStringSet(strings)
 }

@@ -12,7 +12,7 @@ bam2DNAStringSet2(bamfile, refseq)
 \item{refseq}{refseq, DNAStringSet object}
 }
 \value{
-DNAStringSet object
+list of DNAStringSet objects
 }
 \description{
 convert bam file to aligned fasta file

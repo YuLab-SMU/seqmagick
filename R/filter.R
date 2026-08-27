@@ -36,7 +36,6 @@ fa_filter <- function(fasfile, pattern, by='description', ignore.case=FALSE,
 ##' @param ignore.case logical
 ##' @return BStringSet object
 ##' @importFrom Biostrings matchPattern
-##' @importFrom magrittr %<>%
 ##' @export
 ##' @author Guangchuang Yu
 ##' @examples
@@ -49,8 +48,8 @@ bs_filter <- function(x, pattern, by='description', ignore.case=FALSE) {
     if (by == 'description') {
         desc <- names(x)
         if (ignore.case) {
-            pattern %<>% toupper
-            desc %<>% toupper
+            pattern <- toupper(pattern)
+            desc <- toupper(desc)
         }
         idx <- grep(pattern, desc)
     } else {

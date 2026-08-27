@@ -4,7 +4,14 @@
 \alias{fa_rename}
 \title{fa_rename}
 \usage{
-fa_rename(fasfile, mapping_file, position, sep, mode, outfile)
+fa_rename(
+  fasfile,
+  mapping_file,
+  position = NULL,
+  sep = NULL,
+  mode = "replace",
+  outfile
+)
 }
 \arguments{
 \item{fasfile}{fasta file}

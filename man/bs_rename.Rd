@@ -4,7 +4,7 @@
 \alias{bs_rename}
 \title{bs_rename}
 \usage{
-bs_rename(x, mapping, position, sep, mode)
+bs_rename(x, mapping, position = NULL, sep = NULL, mode = "replace")
 }
 \arguments{
 \item{x}{BStringSet object}

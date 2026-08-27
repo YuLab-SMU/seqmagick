@@ -7,7 +7,6 @@
 ##' @param format one of 'genbank' or 'fasta'
 ##' @param outfile output file, by default, acc.gb or acc.fa
 ##' @return output file vector
-##' @importFrom magrittr %>%
 ##' @export
 ##' @author Guangchuang Yu
 ##' @examples

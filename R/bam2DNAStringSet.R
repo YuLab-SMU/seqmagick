@@ -28,7 +28,7 @@ bam2DNAStringSet <- function(bamfile, refseq) {
 ##' @title bam2DNAStringSet2
 ##' @param bamfile bam file
 ##' @param refseq refseq, DNAStringSet object
-##' @return DNAStringSet object
+##' @return list of DNAStringSet objects
 ##' @export
 ##' @author Guangchuang Yu
 bam2DNAStringSet2 <- function(bamfile, refseq) {

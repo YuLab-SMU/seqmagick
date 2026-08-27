@@ -2,7 +2,7 @@
 ##'
 ##'
 ##' @rdname msa-read
-##' @param file multiple sequence file
+##' @param file multiple sequence file, gzip/bzip2/xz compressed files are supported (.gz/.bz2/.xz)
 ##' @param type one of 'DNA', 'RNA', 'AA', 'Protein', 'unknown' or 'auto'
 ##' @return BStringSet object
 ##' @importFrom Biostrings readBStringSet
@@ -18,7 +18,8 @@
 ##' mega_file <- system.file("extdata/mega/Crab_rRNA.meg", package="seqmagick")
 ##' mega_read(mega_file)
 fa_read <- function(file, type = "auto") {
-    type <- match.arg(type, c("DNA", "RNA", "AA", "unknown", "auto" ))
+    file <- .plain_text_file(file)
+    type <- match.arg(type, c("DNA", "RNA", "AA", "Protein", "unknown", "auto" ))
     if (type == "auto") {
         type <- guess_sequence_type(file)
     }
@@ -75,7 +76,7 @@ phy_read <- function(file) {
 
         seq_str <- sapply(1:info$num, function(i) {
             j <- seq(i, length(ss), by=info$num)
-            paste0(ss[j], sep="", collapse="") %>% gsub(" ", "", .)
+            gsub(" ", "", paste0(ss[j], sep="", collapse=""))
         })
     }
 
@@ -89,7 +90,9 @@ phy_read <- function(file) {
 
 guess_sequence_type <- function(string) {
     if (file.exists(string)){
-        seqstr <- readLines(string, n=3)
+        con <- .seq_connection(string, "r")
+        on.exit(close(con))
+        seqstr <- readLines(con, n=20)
         if (length(seqstr)==2 || grepl("^>", seqstr[[3]])){
             # >seq1
             # AGCGTACGTGACGTAGCGTAGC
@@ -101,9 +104,8 @@ guess_sequence_type <- function(string) {
             # AGCG----C
             # ---------
             # >seq2
-            seqstr <- readLines(string, n=20)
             seqind <- grep("^>", seqstr)
-            if (length(seqind)==1){
+            if (length(seqind) < 2){
                 a <- paste0(seqstr[-1], collapse="")
             }else{
                 inds <- seqind[1] + 1
@@ -194,7 +196,9 @@ clw_read <- function(file, type = "auto") {
 #' @importFrom stats setNames
 sth_read <- function(file, type = "auto") {
     # STOCKHOLM file
-    x <- readLines(file)
+    con <- .seq_connection(file, "r")
+    on.exit(close(con))
+    x <- readLines(con)
     if (!grepl("STOCKHOLM", x[1], perl=use_perl())) {
         stop("wrong file format")
     }

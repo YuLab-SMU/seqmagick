@@ -2,7 +2,9 @@
 #' @export
 #' @importFrom yulab.utils use_perl
 mega_read <- function(file) {
-    x <- readLines(file)
+    con <- .seq_connection(file, "r")
+    on.exit(close(con))
+    x <- readLines(con)
     start <- grep("^#", x, perl=use_perl())[2] - 1
     header <- x[1:start]
     format <- mega_format(header)
