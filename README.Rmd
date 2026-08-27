@@ -21,10 +21,14 @@ gh <- sprintf("%s/%s", owner, pkg)
 <!-- badges: start -->
 [![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/`r pkg`)](https://cran.r-project.org/package=`r pkg`)
 [![CRAN_Download_Badge](https://cranlogs.r-pkg.org/badges/grand-total/`r pkg`?color=green)](https://cran.r-project.org/package=`r pkg`)
-[![GitHub release](https://img.shields.io/github/release/`r gh`.svg)](https://github.com/`r gh`/releases)
 <!-- badges: end -->
 
 `r description`
+
+## :writing_hand: Authors
+
+YuLab\@SMU  <https://yulab-smu.top>
+
 
 ## :page_facing_up: Supported file formats
 
@@ -39,11 +43,6 @@ gh <- sprintf("%s/%s", owner, pkg)
 | NCBI (online) | :heavy_check_mark: | - |
 
 Both sequential and interleaved layouts are supported for FASTA and PHYLIP. Compressed files (`gzip`, `bzip2`, `xz`) are handled transparently.
-
-
-## :writing_hand: Authors
-
-YuLab\@SMU  <https://yulab-smu.top>
 
 
 ## :hammer: Installation

@@ -7,8 +7,6 @@
 
 [![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/seqmagick)](https://cran.r-project.org/package=seqmagick)
 [![CRAN_Download_Badge](https://cranlogs.r-pkg.org/badges/grand-total/seqmagick?color=green)](https://cran.r-project.org/package=seqmagick)
-[![GitHub
-release](https://img.shields.io/github/release/YuLab-SMU/seqmagick.svg)](https://github.com/YuLab-SMU/seqmagick/releases)
 <!-- badges: end -->
 
 Tools for reading and writing biological sequences in multiple formats,
@@ -20,6 +18,10 @@ summarizes sequence counts, lengths, GC content and ambiguous
 characters, and manipulates sequence sets (e.g., filtering by patterns
 and computing consensus sequences from alignments). Also includes
 functions to download nucleotide records from NCBI by accession.
+
+## :writing_hand: Authors
+
+YuLab@SMU <https://yulab-smu.top>
 
 ## :page_facing_up: Supported file formats
 
@@ -36,10 +38,6 @@ functions to download nucleotide records from NCBI by accession.
 Both sequential and interleaved layouts are supported for FASTA and
 PHYLIP. Compressed files (`gzip`, `bzip2`, `xz`) are handled
 transparently.
-
-## :writing_hand: Authors
-
-YuLab@SMU <https://yulab-smu.top>
 
 ## :hammer: Installation
 
@@ -92,9 +90,7 @@ vignette](https://cran.r-project.org/web/packages/seqmagick/vignettes/seqmagick.
 
 If you use `seqmagick`, please cite:
 
-> Yu G (2026). *seqmagick: Sequence Manipulation Utilities*.
-> <doi:10.32614/CRAN.package.seqmagick>
-> <https://doi.org/10.32614/CRAN.package.seqmagick>. R package version
-> 0.1.8, <https://CRAN.R-project.org/package=seqmagick>.
+> Yu G (2026). *seqmagick: Sequence Manipulation Utilities*. R package
+> version 0.1.9, <https://github.com/YuLab-SMU/seqmagick>.
 
 <br>
