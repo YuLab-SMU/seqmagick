@@ -91,7 +91,7 @@ phy2fas("aln.phy", "aln.fas")
 seqs <- ncbi_fa_read(acc = c("AB115403", "CY084969"))
 ```
 
-For more details, please see the [online vignette](https://cran.r-project.org/web/packages/`r pkg`/vignettes/`r pkg`.html).
+For more details, please see the [online vignette](https://CRAN.R-project.org/package=`r pkg`).
 
 If you use ``r pkg``, please cite:
 

@@ -86,7 +86,7 @@ seqs <- ncbi_fa_read(acc = c("AB115403", "CY084969"))
 ```
 
 For more details, please see the [online
-vignette](https://cran.r-project.org/web/packages/seqmagick/vignettes/seqmagick.html).
+vignette](https://CRAN.R-project.org/package=seqmagick).
 
 If you use `seqmagick`, please cite:
 
