@@ -18,8 +18,8 @@
 ##' fa_write(x[6:10], fa2)
 ##' fa_combine(fa1, fa2)
 fa_combine <- function(file1, file2, outfile=NULL, type="interleaved") {
-    fa1 <- readBStringSet(file1)
-    fa2 <- readBStringSet(file2)
+    fa1 <- fa_read(file1, type="unknown")
+    fa2 <- fa_read(file2, type="unknown")
     fa <- c(fa1, fa2)
 
     if (!is.null(outfile)) {
@@ -27,4 +27,3 @@ fa_combine <- function(file1, file2, outfile=NULL, type="interleaved") {
     }
     invisible(fa)
 }
-

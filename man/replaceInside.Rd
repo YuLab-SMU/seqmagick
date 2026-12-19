@@ -16,7 +16,7 @@ replaceInside(fasfile, from = "-", to = "N", outfile = NULL)
 \item{outfile}{output file}
 }
 \value{
-DNAStringSet
+XStringSet of the same class as the input
 }
 \description{
 replace character for example from '-' to 'N' of fasta sequence that only applied inside sequence

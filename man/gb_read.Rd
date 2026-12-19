@@ -7,7 +7,7 @@
 gb_read(file)
 }
 \arguments{
-\item{file}{input genbank file}
+\item{file}{input genbank file (a vector of files is also accepted)}
 }
 \value{
 sequence object

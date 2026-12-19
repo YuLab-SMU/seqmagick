@@ -50,8 +50,33 @@ download_genbank_item <- function(acc, db="nuccore", format = "genbank", outfile
         outfile <- paste0(acc, suffix)
     }
     
-    yulab.utils:::mydownload(url=url, destfile = outfile)
+    .seqmagick_download(url, outfile)
     invisible(outfile)
+}
+
+## download to a temporary file first, then move to destfile on success,
+## so a failed request never leaves a truncated target behind.
+.seqmagick_download <- function(url, destfile) {
+    tmp <- tempfile(pattern = "seqmagick-download-", tmpdir = dirname(destfile))
+    on.exit(unlink(tmp), add = TRUE)
+
+    status <- utils::download.file(url, destfile = tmp, mode = "wb", quiet = TRUE)
+    if (length(status) && !is.na(status) && status != 0) {
+        stop(sprintf("failed to download '%s' (download.file status: %s)", url, status),
+             call. = FALSE)
+    }
+    if (!file.exists(tmp) || file.info(tmp)$size == 0) {
+        stop(sprintf("download of '%s' returned an empty or missing file", url),
+             call. = FALSE)
+    }
+    first <- readLines(tmp, n = 1L, warn = FALSE)
+    if (length(first) && grepl("^\\s*<(!DOCTYPE|html)", first, ignore.case = TRUE)) {
+        stop(sprintf("download of '%s' returned an HTML error page", url), call. = FALSE)
+    }
+    if (!file.rename(tmp, destfile)) {
+        stop(sprintf("failed to move downloaded file to '%s'", destfile), call. = FALSE)
+    }
+    invisible(destfile)
 }
 
 ##' download fasta sequence by accession number and read as sequence object
@@ -93,7 +118,7 @@ ncbi_fa_read <- function(acc, db="nuccore", type = "auto") {
     )
 
     f <- tempfile(fileext = ".fasta")
-    yulab.utils:::mydownload(url=url, destfile=f)
+    on.exit(unlink(f), add = TRUE)
+    .seqmagick_download(url, f)
     fa_read(f, type=type)
 }
-

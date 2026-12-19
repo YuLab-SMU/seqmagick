@@ -23,93 +23,85 @@ bs_hamming <- function(x, count_indel=FALSE, ...) {
     if (n < 2) {
         stop("at least 2 sequences was expected...")
     }
-
-    if ( n == 2 ) {
-        s1 <- toString(x[1])
-        s2 <- toString(x[2])
-        res <- str_hamming(s1, s2, count_indel, ...)
-        return(res)
+    if (length(unique(width(x))) != 1) {
+        stop("sequences must be aligned (equal length) before computing hamming distance...")
     }
-
-    res <- matrix(NA, nrow=n, ncol=n)
-    colnames(res) <- rownames(res) <- names(x)
-    seqs <- lapply(x, function(xx) {
-        y <- toString(xx)
-        substring(y, 1:nchar(y), 1:nchar(y))
-    })
-    cnt <- 1
-    pb <- txtProgressBar(min=0, max=sum(1:n), style=3)
-
-    for (i in 1:n) {
-        for (j in 1:i) {
-            setTxtProgressBar(pb, cnt)
-            cnt <- cnt + 1
-            if (i == j) {
-                res[i,j] <- 0
-            } else {
-                res[i,j] <- suppressMessages(charVector_hamming(seqs[[i]], seqs[[j]], count_indel, ...))
-                res[j, i] <- res[i, j]
+    
+    if (n == 2) {
+        return(str_hamming(toString(x[1]), toString(x[2]), count_indel, ...))
+    }
+    
+    seqs <- do.call(rbind, strsplit(as.character(x), "", fixed=TRUE))
+    res <- matrix(0, nrow=n, ncol=n, dimnames=list(names(x), names(x)))
+    
+    ## a progress bar is only useful in an interactive session; stay quiet
+    ## in scripts/tests
+    show_progress <- interactive()
+    if (show_progress) pb <- txtProgressBar(min=0, max=n*(n-1)/2, style=3)
+    cnt <- 0
+    for (i in 2:n) {
+        for (j in seq_len(i-1)) {
+            if (show_progress) {
+                cnt <- cnt + 1
+                setTxtProgressBar(pb, cnt)
             }
+            d <- suppressMessages(charVector_hamming(seqs[i, ], seqs[j, ],
+                                                      count_indel, ...))
+            res[i, j] <- d
+            res[j, i] <- d
         }
     }
-    close(pb)
-    return(res)
+    if (show_progress) close(pb)
+    res
 }
 
 str_hamming <- function(seq1, seq2, count_indel=FALSE, ...) {
-    if (length(seq1) == 1 & length(seq2) == 1) {
+    if (length(seq1) == 1L && length(seq2) == 1L) {
         n1 <- nchar(seq1)
         n2 <- nchar(seq2)
         if (n1 != n2) {
-            stop("length of two sequences should be consistent...")
+            stop("sequences must be aligned (equal length) before computing hamming distance...")
         }
+        if (n1 == 0L) return(0L)
         seq1 <- substring(seq1, 1:n1, 1:n1)
         seq2 <- substring(seq2, 1:n2, 1:n2)
     }
-
-    if ( length(seq1) > 1 & length(seq2) > 1) {
-        charVector_hamming(seq1, seq2, count_indel, ...)
-    } else {
-        stop("seq1 and seq2 should be character of equal length...")
+    
+    if (length(seq1) != length(seq2)) {
+        stop("sequences must be aligned (equal length) before computing hamming distance...")
     }
+    if (length(seq1) > 1L && length(seq2) > 1L) {
+        return(charVector_hamming(seq1, seq2, count_indel, ...))
+    }
+    stop("seq1 and seq2 should be character of equal length...")
 }
 
-
-charVector_hamming <- function(seq1, seq2, count_indel, type = "mapping", threshold=0.3) {
+charVector_hamming <- function(seq1, seq2, count_indel=FALSE,
+                               type="mapping", threshold=0.3) {
+    if (length(seq1) != length(seq2)) {
+        stop("sequences must be aligned (equal length) before computing hamming distance...")
+    }
     type <- match.arg(type, c("mapping", "alignment"))
     ## mapping for mapping short read to long sequence
     ## alignment for aligning sequences of similar lengths
-
-    ## for mapping
-    ##
-    ##
-    ## gap will not be counted
-    ##
-    ## ---------XXXXXXX----------
-    ## XXXXXXXXXXXXXXXXXXXXXXXXXX
-    ##
-    ## gap should be counted
-    ##
-    ## -------------------XXXXXXX
-    ## XXXXXXXXXXXXXXXXXXXXX-----
-    ##
-
+    
+    ## for mapping: gap will not be counted in the overlap unless the
+    ## overlap is small compared with the two sequences
     if (type == "mapping") {
         n1 <- seq1 != '-'
         n2 <- seq2 != '-'
         nn <- min(sum(n1), sum(n2))
-        if (sum(n1 & n2)/nn < threshold) {
+        if (nn > 0 && sum(n1 & n2)/nn < threshold) {
             count_indel <- TRUE
         }
     }
-
+    
     ii <- which(seq1 != seq2)
-
-    if (count_indel == FALSE) {
+    
+    if (!count_indel) {
         message("--> indel will not count...")
         ii <- ii[seq1[ii] != '-' & seq2[ii] != '-']
     }
-
-    return(length(ii))
+    
+    length(ii)
 }
-

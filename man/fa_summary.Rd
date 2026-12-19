@@ -19,7 +19,8 @@ summarize sequences in a fasta file
 \details{
 Compute number of sequences, length distribution, GC content and
 proportion of ambiguous characters (anything other than A/C/G/T/U,
-including gaps).
+including gaps). For protein sequences GC content is reported as NA and
+ambiguity counts characters outside the standard 20 amino acids.
 }
 \examples{
 fa_file <- system.file("extdata/HA.fas", package="seqmagick")

@@ -1,22 +1,26 @@
 Package: seqmagick
-Title: Sequence Manipulation Utilities
-Version: 0.1.9
+Title: Biological Sequence File Conversion and Manipulation Utilities
+Version: 0.2.0
 Authors@R: c(
     person("Guangchuang", "Yu",     email = "guangchuangyu@gmail.com", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-6485-8781"))
     )
-Description: Tools for reading and writing biological sequences in multiple
+Description: Tools for reading, writing and manipulating biological sequences.
+    A unified interface ('seq_read()' and 'seq_write()') detects common file
     formats, including 'FASTA', 'PHYLIP', 'CLUSTAL', 'STOCKHOLM', 'MEGA' and
-    'GenBank'. Supports interleaved and sequential layouts where applicable,
-    and reads or writes gzip, bzip2 and xz compressed files transparently.
-    Converts between formats, renames sequences via a two-column mapping,
-    summarizes sequence counts, lengths, GC content and ambiguous characters,
-    and manipulates sequence sets (e.g., filtering by patterns and computing
-    consensus sequences from alignments). Also includes functions to download
-    nucleotide records from NCBI by accession.
+    'GenBank', supports sequential and interleaved layouts where applicable,
+    and transparently handles 'gzip', 'bzip2' and 'xz' compressed files.
+    Provides format conversion, sequence filtering and renaming, consensus
+    sequences from alignments, pairwise Hamming distances, and summaries of
+    sequence counts, lengths, GC content and ambiguous characters. Optional
+    utilities align sequences with 'MUSCLE' and convert BAM alignment files
+    into aligned sequences when the suggested Bioconductor packages are
+    installed. Nucleotide records can also be downloaded from 'NCBI' by
+    accession number.
 Depends:
     R (>= 4.1.0)
 Imports:
     Biostrings,
+    methods,
     stats,
     utils,
     yulab.utils (>= 0.2.5)
@@ -36,4 +40,4 @@ URL: https://github.com/YuLab-SMU/seqmagick
 BugReports: https://github.com/YuLab-SMU/seqmagick/issues
 License: Artistic-2.0
 Encoding: UTF-8
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1

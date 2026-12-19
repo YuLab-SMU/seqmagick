@@ -18,7 +18,7 @@
 ##' consensus(aln)
 ##' }
 consensus <- function(x, type="DNA") {
-    bs_consensus(BStringSet(x))
+    bs_consensus(BStringSet(x), type=type)
 }
 
 ##' consensus of aligned sequences
@@ -42,33 +42,33 @@ bs_consensus <- function(x, type="DNA", r=1) {
     if (type != "DNA")
         stop("currently only DNA is supported...")
     
-    y <- consensusMatrix(x)
-    cns <- rep(NA, ncol(y))
-
-    if (type == "DNA") {
-        alphabet <- c("A", "C", "G", "T")
-        ambiguity_code <- DNA_ambiguity_code
+    alphabet <- c("A", "C", "G", "T")
+    cm <- consensusMatrix(x)
+    ## consensusMatrix() only returns rows for characters that actually
+    ## occur, and their order is not fixed ("-" may come first). Build a
+    ## complete A/C/G/T matrix so no base is ever mistaken for a gap.
+    y <- matrix(0, nrow=length(alphabet), ncol=ncol(cm),
+                dimnames=list(alphabet, colnames(cm)))
+    present <- intersect(alphabet, rownames(cm))
+    y[present, ] <- cm[present, , drop=FALSE]
+    y[is.na(y)] <- 0
+    
+    nn <- colSums(y != 0)
+    cns <- rep("-", ncol(y))
+    
+    one <- which(nn == 1)
+    if (length(one)) {
+        cns[one] <- alphabet[apply(y[, one, drop=FALSE], 2,
+                                   function(z) which(z != 0))]
     }
     
-    idx <- match(alphabet, rownames(y))
-    nn <- apply(y[idx,], 2, function(n) sum(n != 0))
-    i <- which(nn == 1)
-    j <- apply(y[idx, i], 2, function(n) which(n!=0))
-    cns[i] <- alphabet[j]
-    
-    cns[nn == 0] <- '-'
-    
-    if (sum(nn > 1)> 0) {
-        ambiguity_alphabet <- apply(y[1:4, nn > 1, drop=FALSE], 2, function(n) {
-            rr <- n/sum(n)
-            if (any(rr > r)) {
-                ii <- which(rr > r)
-            } else {
-                ii <- which(rr > 0)
-            }
-            ambiguity_code(alphabet[ii])
+    multi <- which(nn > 1)
+    if (length(multi)) {
+        cns[multi] <- apply(y[, multi, drop=FALSE], 2, function(z) {
+            rr <- z / sum(z)
+            ii <- if (any(rr > r)) which(rr > r) else which(rr > 0)
+            DNA_ambiguity_code(alphabet[ii])
         })
-        cns[nn > 1] <- ambiguity_alphabet
     }
     paste0(cns, collapse='')
 }
@@ -86,7 +86,7 @@ DNA_ambiguity_code <- function(NT) {
     ## B        C or G or T
     ## X      G or A or T or C
     ## N      G or A or T or C
-
+    
     NT <- NT |> unique() |>
         toupper() |>
         base::sort()
@@ -94,11 +94,11 @@ DNA_ambiguity_code <- function(NT) {
     if (length(NT) < 2) {
         return(NT)
     }
-
+    
     if (length(NT) > 4) {
         stop("length of 'NT' should be ranged between 2 and 4...")
     }
-
+    
     if (length(NT) == 2) {
         if (all(NT == c("A", "C")))
             return("M")
@@ -129,5 +129,3 @@ DNA_ambiguity_code <- function(NT) {
     
     stop("wrong alphabet...")
 }
-
-

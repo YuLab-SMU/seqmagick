@@ -15,7 +15,7 @@
 ##' fa_to_interleaved(fa_file, fa1)
 ##' fa_to_sequential(fa_file, fa2)
 fa_to_interleaved <- function(file, outfile) {
-    fa_write(readBStringSet(file), outfile, type="interleaved")
+    fa_write(fa_read(file), outfile, type="interleaved")
 }
 
 ##' convert fasta file to sequential format
@@ -29,5 +29,5 @@ fa_to_interleaved <- function(file, outfile) {
 ##' @export
 ##' @author Guangchuang Yu
 fa_to_sequential <- function(file, outfile) {
-    fa_write(readBStringSet(file), outfile, type="sequential")
+    fa_write(fa_read(file), outfile, type="sequential")
 }

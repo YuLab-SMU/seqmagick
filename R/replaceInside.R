@@ -8,53 +8,84 @@
 ##' @param from character to be replaced, '-' by default
 ##' @param to replace 'from' to 'to', 'N' by default
 ##' @param outfile output file
-##' @importFrom Biostrings readDNAStringSet
-##' @importFrom Biostrings writeXStringSet
+##' @return XStringSet of the same class as the input
 ##' @export
-##' @return DNAStringSet
 ##' @author Guangchuang Yu
 replaceInside <- function(fasfile, from="-", to="N", outfile=NULL) {
-    fas <- readDNAStringSet(fasfile)
-    fas_replaced <- replaceInside.DNAStringSet(fas, from, to)
+    fas <- fa_read(fasfile)
+    fas_replaced <- replaceInside.XStringSet(fas, from, to)
     if (is.null(outfile)) {
-        outfile <- sub("\\.(fa.*)$", "_replaced.\\1", fasfile)
+        outfile <- .replaced_filename(fasfile)
     }
-    writeXStringSet(fas_replaced, outfile)
+    fa_write(fas_replaced, outfile)
     invisible(fas_replaced)
 }
 
-##' @importFrom Biostrings DNAStringSet
-replaceInside.DNAStringSet <- function(x, from, to) {
-    strings <- sapply(seq_along(x), function(i)
-        replaceInside.character(toString(x[i]), from=from, to=to))
-    names(strings) <- names(x)
-    DNAStringSet(strings)
+## only rewrite the basename extension; never overwrite the input file when
+## outfile is not given
+.replaced_filename <- function(path) {
+    bn <- basename(path)
+    bn <- sub("^([^.]+)(\\..+)?$", paste0("\\1_replaced", "\\2"), bn)
+    file.path(dirname(path), bn)
 }
 
+replaceInside.XStringSet <- function(x, from, to) {
+    strings <- vapply(seq_along(x), function(i) {
+        replaceInside.character(toString(x[i]), from=from, to=to)
+    }, character(1))
+    names(strings) <- names(x)
+    if (inherits(x, "DNAStringSet")) {
+        Biostrings::DNAStringSet(strings)
+    } else if (inherits(x, "RNAStringSet")) {
+        Biostrings::RNAStringSet(strings)
+    } else if (inherits(x, "AAStringSet")) {
+        Biostrings::AAStringSet(strings)
+    } else {
+        Biostrings::BStringSet(strings)
+    }
+}
+
+## kept for backwards compatibility with callers of the old internal name
+replaceInside.DNAStringSet <- function(x, from, to) {
+    replaceInside.XStringSet(x, from, to)
+}
 
 replaceInside.character <- function(x, from="-", to="N") {
-    ## pattern matches start/end will be ignore
+    ## Replace `from` only between the first and last character that is not
+    ## `from`; leading/trailing runs are preserved. Uses fixed matching and
+    ## a single linear scan (no repeated whole-string gsub).
     ##
     ## > replaceInside.character("----ABC--ABDC---EDFFF---")
     ## [1] "----ABCNNABDCNNNEDFFF---"
     
-    y <- gsub(from, to, x)
+    if (!nzchar(from)) return(x)
+    chars <- strsplit(x, "", fixed=TRUE)[[1]]
+    n <- length(chars)
+    if (n == 0L) return(x)
+    k <- nchar(from)
     
-    x <- gsub(paste0("^", to), from, y)
-
-    ## restore start
-    while (x != y) {
-        y <- x
-        x <- gsub(paste0("^(", from, "*)", to), paste0("\\1", from), y)
+    if (k == 1L) {
+        r <- rle(chars == from)
+        lead <- if (isTRUE(r$values[1])) r$lengths[1] else 0L
+        trail <- if (isTRUE(r$values[length(r$values)])) {
+            r$lengths[length(r$values)]
+        } else 0L
+    } else {
+        starts_at <- function(p) {
+            if (p + k - 1L > n) return(FALSE)
+            paste0(chars[p:(p + k - 1L)], collapse="") == from
+        }
+        lead <- 0L
+        while (starts_at(lead + 1L)) lead <- lead + k
+        trail <- 0L
+        while (n - trail - k >= 0L && starts_at(n - trail - k + 1L)) {
+            trail <- trail + k
+        }
     }
-
-    ## restore end
-    y <- x
-    x <- gsub(paste0(to, "$"), from, y)
-    while(x != y) {
-        y <- x
-        x <- gsub(paste0(to, "(", from, "*)$"), paste0(from, "\\1"), y)
-    }
-
-    return(x)
+    if (lead + trail >= n) return(x)
+    
+    seg <- paste0(chars[(lead + 1L):(n - trail)], collapse="")
+    paste0(strrep(from, lead %/% k),
+           gsub(from, to, seg, fixed=TRUE),
+           strrep(from, trail %/% k))
 }

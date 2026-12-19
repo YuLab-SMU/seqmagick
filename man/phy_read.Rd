@@ -10,10 +10,14 @@ phy_read(file)
 \item{file}{phylip file}
 }
 \value{
-BStringSet object
+XStringSet object
 }
 \description{
 read aligned sequences in phylip format
+}
+\details{
+Both sequential and interleaved layouts are supported, with compressed
+input, whitespace tolerance and variable-length (space-containing) names.
 }
 \examples{
 phy_file <- system.file("extdata/HA.phy", package="seqmagick")

@@ -11,9 +11,11 @@ knitr::opts_chunk$set(echo = FALSE, results = "asis", message = FALSE, warning =
 pkg <- read.dcf("DESCRIPTION", fields = "Package")[1]
 title <- read.dcf("DESCRIPTION", fields = "Title")[1]
 description <- read.dcf("DESCRIPTION", fields = "Description")[1]
+version <- read.dcf("DESCRIPTION", fields = "Version")[1]
 URL <- read.dcf('DESCRIPTION', fields = 'URL')[1]
 owner <- strsplit(URL, "/")[[1]][4]
 gh <- sprintf("%s/%s", owner, pkg)
+year <- format(Sys.Date(), "%Y")
 ```
 
 # `r pkg`: `r title`
@@ -44,6 +46,15 @@ YuLab\@SMU  <https://yulab-smu.top>
 
 Both sequential and interleaved layouts are supported for FASTA and PHYLIP. Compressed files (`gzip`, `bzip2`, `xz`) are handled transparently.
 
+## :inbox_tray: Reading and writing
+
+`seq_read()` provides a single entry point for all supported formats: the
+format is detected from file content first (with the file extension as a
+fallback) and compressed files are decompressed transparently. `seq_write()`
+writes FASTA or PHYLIP based on the output extension. The format-specific
+helpers (`fa_read()`, `phy_read()`, `clw_read()`, `sth_read()`, `mega_read()`,
+`gb_read()`, and their `*_write()` counterparts) remain available.
+
 
 ## :hammer: Installation
 
@@ -67,13 +78,18 @@ remotes::install_github("`r gh`")
 library(`r pkg`)
 
 fas <- system.file("extdata/HA.fas", package = "`r pkg`")
+phy <- system.file("extdata/HA.phy", package = "`r pkg`")
 
-## reading/writing FASTA files
-x <- fa_read(fas)
-fa_write(x[1:5], "sub.fa.gz")     # gzip/bzip2/xz supported
+## read any supported format; format is detected from file content
+x <- seq_read(fas)                 # FASTA
+y <- seq_read(phy)                 # PHYLIP
 
-## a quick summary (counts, lengths, GC content)
-fa_summary(fas)
+## write FASTA/PHYLIP based on extension; gzip/bzip2/xz supported
+seq_write(x[1:5], "sub.fa.gz")
+seq_write(y, "out.phy", layout = "interleaved")
+
+## a quick summary (counts, lengths, GC content, ambiguous characters)
+fa_summary(x)
 
 ## sequence manipulation
 bs_filter(x, 'ATGAAAGTAAAA', by='sequence')   # keep matching sequences
@@ -82,6 +98,11 @@ bs_filter(x, 'ATGAAAGTAAAA', by='sequence')   # keep matching sequences
 map <- data.frame(old = names(x)[1:2],
                   new = c("HA_HK", "HA_BR"))
 y <- bs_rename(x, map)
+
+## consensus and Hamming distance on aligned sequences
+aln <- Biostrings::BStringSet(c(s1 = "ACGT", s2 = "ACGA"))
+consensus(aln)                    # "ACGW"
+bs_hamming(aln)                   # 1
 
 ## format conversion (requires aligned sequences)
 fas2phy("aln.fas", "aln.phy")
@@ -95,7 +116,7 @@ For more details, please see the [online vignette](https://CRAN.R-project.org/pa
 
 If you use ``r pkg``, please cite:
 
-> `r paste(format(utils::citation(pkg), style = "text"), collapse = "\n> ")`
+> Yu G (`r year`). *`r pkg`: `r title`*. R package version `r version`,
+> <`r URL`>.
 
 <br>
-

@@ -28,24 +28,28 @@ export(phy_read)
 export(phy_write)
 export(renameTXT)
 export(replaceInside)
+export(seq_read)
+export(seq_write)
 export(seqlen)
 export(sth_read)
-importFrom(Biostrings,AAStringSet)
-importFrom(Biostrings,BStringSet)
-importFrom(Biostrings,DNAStringSet)
-importFrom(Biostrings,RNAStringSet)
-importFrom(Biostrings,consensusMatrix)
-importFrom(Biostrings,matchPattern)
-importFrom(Biostrings,readAAStringSet)
-importFrom(Biostrings,readBStringSet)
-importFrom(Biostrings,readDNAStringSet)
-importFrom(Biostrings,readRNAStringSet)
-importFrom(Biostrings,toString)
-importFrom(Biostrings,width)
-importFrom(Biostrings,writeXStringSet)
+importFrom(Biostrings,
+  AAStringSet,
+  BStringSet,
+  DNAStringSet,
+  RNAStringSet,
+  consensusMatrix,
+  readAAStringSet,
+  readBStringSet,
+  readDNAStringSet,
+  readRNAStringSet,
+  toString,
+  width
+)
 importFrom(stats,setNames)
-importFrom(utils,download.file)
-importFrom(utils,read.delim)
-importFrom(utils,setTxtProgressBar)
-importFrom(utils,txtProgressBar)
+importFrom(utils,
+  download.file,
+  read.delim,
+  setTxtProgressBar,
+  txtProgressBar
+)
 importFrom(yulab.utils,use_perl)

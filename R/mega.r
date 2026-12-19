@@ -5,7 +5,11 @@ mega_read <- function(file) {
     con <- .seq_connection(file, "r")
     on.exit(close(con))
     x <- readLines(con)
-    start <- grep("^#", x, perl=use_perl())[2] - 1
+    hashes <- grep("^#", x, perl=use_perl())
+    if (length(hashes) < 2) {
+        stop("invalid MEGA file: expected at least two lines starting with '#' (file header and a sequence header)...", call. = FALSE)
+    }
+    start <- hashes[2] - 1
     header <- x[1:start]
     format <- mega_format(header)
 
@@ -31,7 +35,7 @@ mega_read <- function(file) {
 
     res <- lapply(seq_along(genename), function(j) {
         records <- x[begin[j]:end[j]]
-        mega_record_no_format(records, format["DataType"])
+        mega_record_no_format(records, format["datatype"])
     })
     names(res) <- genename
     return(res)
@@ -42,12 +46,13 @@ mega_record <- function(records, format) {
     records <- gsub("\\s+", "", records, perl=use_perl())
 
     ic <- format['identical']
-    type <- format["DataType"]
+    type <- format["datatype"]
     if (is.na(type)) {
         type <- guess_sequence_type(records[2])
     }
 
     f <- tempfile(fileext = ".fa")
+    on.exit(unlink(f), add = TRUE)
     cat(file = f, records, sep="\n")
 
     if (is.na(ic)) {
@@ -58,9 +63,11 @@ mega_record <- function(records, format) {
     bs <- readBStringSet(f)
 
     bsm <- as.matrix(bs)
-    for (i in 2:nrow(bsm)) {
-        j = which(bsm[i, ] == ic) 
-        bsm[i, j] = bsm[1, j]
+    if (nrow(bsm) > 1) {
+        for (i in seq.int(2, nrow(bsm))) {
+            j <- which(bsm[i, ] == ic)
+            bsm[i, j] <- bsm[1, j]
+        }
     }
     seq_str <- apply(bsm, 1, paste0, collapse='') 
 
@@ -76,12 +83,16 @@ mega_record_no_format <- function(records, type = NA) {
 }
 
 collapse_seqs <- function(seqname, seqs) {
-    if (any(duplicated(seqname))) {
-        seqs <- vapply(split(seqs, seqname), paste0, collapse = "", FUN.VALUE=character(1))
-    } else {
+    nms <- unique(seqname)
+    if (length(nms) == length(seqname)) {
         names(seqs) <- seqname
+        return(seqs)
     }
-    return(seqs)
+    res <- vapply(nms, function(nm) {
+        paste0(seqs[seqname == nm], collapse = "")
+    }, character(1))
+    names(res) <- nms
+    res
 }
 
 parse_name_seq <- function(records) {
@@ -120,5 +131,6 @@ mega_format <- function(header) {
     ff <- strsplit(strsplit(f, " ")[[1]], "=") 
     fm <- do.call(rbind, ff)
     res <- setNames(fm[,2], fm[,1])
+    names(res) <- tolower(names(res))
     return(res)
 }

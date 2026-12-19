@@ -1,3 +1,19 @@
+# seqmagick 0.2.0
+
++ add `seq_read()` and `seq_write()` as unified entry points with automatic format detection (FASTA, PHYLIP, CLUSTAL, STOCKHOLM, MEGA and GenBank) and compressed I/O (2026-12-19, Sat)
++ extend transparent gzip/bzip2/xz support to all sequence readers/writers and helper functions (2026-12-19, Sat)
++ rewrite PHYLIP parser/writer to support variable-width names and preserve long interleaved alignments; fix round-trip data loss (2026-12-19, Sat)
++ fix STOCKHOLM parsing of multi-block sequences and files without `#=GS`; handle compressed CLUSTAL/STOCKHOLM/GenBank/MEGA input and clearer format errors (2026-12-19, Sat)
++ fix `bs_consensus()` crash when a base is absent or gaps are present; pass `type` through `consensus()` (2026-12-19, Sat)
++ `bs_hamming()` rejects unaligned input instead of silently recycling, vectorizes distance calculation and stays quiet in non-interactive sessions (2026-12-19, Sat)
++ fix `bs_filter()`/`fa_filter()` sequence matching and description errors; return an empty XStringSet when nothing matches (2026-12-19, Sat)
++ fix `get_id()` and `bs_rename()` handling of repeated whitespace and literal separators; keep leading-zero IDs in `fa_rename()`; fix `renameTXT()` output paths and connections (2026-12-19, Sat)
++ `replaceInside()` now preserves DNA/RNA/protein classes, supports compressed files, avoids overwriting input by default and runs in linear time (2026-12-19, Sat)
++ `seqlen()` preserves sequence names; `fa_summary()` uses vectorized counts, reports GC as `NA` for proteins and handles empty input (2026-12-19, Sat)
++ fix MEGA parsing of uppercase `Identical`, single sequences and sequence order; make NCBI downloads robust and remove the internal `yulab.utils:::` call (2026-12-19, Sat)
++ `bam2DNAStringSet2()` keeps reference names and checks suggested packages; `bs_aln()` handles alignment result conversion consistently (2026-12-19, Sat)
++ add regression tests for I/O, file formats and sequence operations; update documentation and README (2026-12-19, Sat)
+
 # seqmagick 0.1.9
 
 + `fa_summary()` to summarize sequences (count, length range, GC content and ambiguous character proportion) (2026-08-27, Thu)

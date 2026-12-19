@@ -16,10 +16,15 @@ bs_filter(x, pattern, by = "description", ignore.case = FALSE)
 \item{ignore.case}{logical}
 }
 \value{
-BStringSet object
+XStringSet object (possibly of length 0)
 }
 \description{
 biological sequence filter by searching pattern
+}
+\details{
+When nothing matches, a message is emitted and an empty XStringSet of
+the same class (names preserved) is returned instead of NULL, so
+downstream code can rely on a predictable return value.
 }
 \examples{
 fa_file <- system.file("extdata/HA.fas", package="seqmagick")

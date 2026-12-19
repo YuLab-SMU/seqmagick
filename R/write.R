@@ -1,6 +1,5 @@
 ##' write fasta file
 ##'
-##' 
 ##' @title fa_write
 ##' @param x XStringSet object
 ##' @param outfile output file
@@ -16,8 +15,9 @@
 ##' fa_write(x, fa_file)
 fa_write <- function(x, outfile, type="interleaved") {
     type <- match.arg(type, c("interleaved", "sequential"))
+    x <- .ensure_names(x)
     if (type == "interleaved") {
-        fa_write_interleaved(x, outfile)
+        fa_write_interleaved(x, outfile, width = 60L)
     } else {
         fa_write_sequential(x, outfile)
     }
@@ -25,11 +25,10 @@ fa_write <- function(x, outfile, type="interleaved") {
 
 ##' write phylip file
 ##'
-##' 
 ##' @title phy_write
 ##' @param x XStringSet object
 ##' @param outfile output file
-##' @param type one of interleaved and sequential 
+##' @param type one of interleaved and sequential
 ##' @return None
 ##' @export
 ##' @author Guangchuang Yu
@@ -43,7 +42,7 @@ fa_write <- function(x, outfile, type="interleaved") {
 ##' }
 phy_write <- function(x, outfile, type="sequential") {
     type <- match.arg(type, c("interleaved", "sequential"))
-
+    x <- .ensure_names(x)
     if (type == "interleaved") {
         phy_write_interleaved(x, outfile)
     } else {
@@ -62,85 +61,111 @@ check_alnseq <- function(x) {
 phy_write_sequential <- function(x, outfile) {
     check_alnseq(x)
 
-    w <- width(x[1])
-    out <- file(outfile, "w")
-    header <- paste(length(x), "\t", w)
-    writeLines(header, out)
-    nn <- max(nchar(names(x)))
-    for (i in 1:length(x)) {
-        n <- names(x[i])
-        sep.blank <- paste(rep(" ", nn-nchar(n)+4), sep="", collapse="")
-        line <- paste(n, sep.blank, toString(x[i]), sep="")
-        writeLines(line, out)
+    w <- width(x[1L])
+    con <- .seq_connection(outfile, "w")
+    on.exit(close(con))
+    nms <- names(x)
+    name_width <- max(nchar(nms))
+    writeLines(paste0(length(x), " ", w), con)
+    for (i in seq_along(x)) {
+        writeLines(sprintf("%-*s  %s", name_width, nms[i], as.character(x[i])), con)
     }
-    close(out)
 }
 
 phy_write_interleaved <- function(x, outfile) {
     check_alnseq(x)
-    
-    w <- width(x[1])
-    out <- file(outfile, "w")
-    header <- paste(length(x), "\t", w)
-    writeLines(header, out)
-    nn <- max(nchar(names(x)))
-    for (j in 1:ceiling(w/50)) {
+
+    w <- width(x[1L])
+    con <- .seq_connection(outfile, "w")
+    on.exit(close(con))
+    nms <- names(x)
+    name_width <- max(nchar(nms))
+    pad <- name_width + 2L
+    seqs <- as.character(x)
+    writeLines(paste0(length(x), " ", w), con)
+    nblocks <- ceiling(w / 50L)
+    for (b in seq_len(nblocks)) {
+        from <- (b - 1L) * 50L + 1L
+        to <- min(b * 50L, w)
         for (i in seq_along(x)) {
-            if (j == 1) {
-                n <- names(x[i])
-                sep.blank <- paste(rep(" ", nn-nchar(n)+4), sep="", collapse="")
-                preceding <- paste(n, sep.blank)
+            chunk <- substring(seqs[i], from, to)
+            if (b == 1L) {
+                line <- sprintf("%-*s  %s", name_width, nms[i], chunk)
             } else {
-                preceding <- paste(rep(" ", nn + 5), sep="", collapse="")
+                line <- paste0(strrep(" ", pad), chunk)
             }
-            
-            to <- seq(j*5-4, j*5) * 10
-            from <- to - 9
-            if (to[5] > w) {
-                idx <- which(to >= w)[1]
-                from <- from[1:idx]
-                to <- to[1:idx]
-                to[idx] <- w
-            }
-            s <- paste(substring(toString(x[i]), from, to), collapse=" ")
-            line <- paste0(preceding, s)
-            writeLines(line, out)
+            writeLines(line, con)
         }
-        if (j != ceiling(w/50)) {
-            linebreak=""
-            writeLines(linebreak, out)
-        }
+        if (b < nblocks) writeLines("", con)
     }
-    close(out)
 }
 
-fa_write_interleaved <- function(x, outfile) {
-    out <- .seq_connection(outfile, "w")
-    on.exit(close(out))
+fa_write_interleaved <- function(x, outfile, width = 60L) {
+    x <- .ensure_names(x)
+    con <- .seq_connection(outfile, "w")
+    on.exit(close(con))
     seqs <- as.character(x)
-    w <- 60L
     for (i in seq_along(seqs)) {
-        writeLines(paste0(">", names(x)[i]), out)
+        writeLines(paste0(">", names(x)[i]), con)
         n <- nchar(seqs[i])
-        if (n <= w) {
-            writeLines(seqs[i], out)
+        if (n <= width) {
+            writeLines(seqs[i], con)
         } else {
-            from <- seq(1L, n, by=w)
-            to <- pmin(from + w - 1L, n)
-            writeLines(substring(seqs[i], from, to), out)
+            from <- seq(1L, n, by = width)
+            to <- pmin(from + width - 1L, n)
+            writeLines(substring(seqs[i], from, to), con)
         }
     }
 }
 
 fa_write_sequential <- function(x, outfile) {
-    out <- .seq_connection(outfile, "w")
-    desc <- names(x)
-
-    for (i in seq_along(desc)) {
-        writeLines(paste0('>', desc[i]), out)
-        writeLines(toString(x[i]), out)
+    x <- .ensure_names(x)
+    con <- .seq_connection(outfile, "w")
+    on.exit(close(con))
+    for (i in seq_along(x)) {
+        writeLines(paste0(">", names(x)[i]), con)
+        writeLines(as.character(x[i]), con)
     }
-    
-    close(out)
 }
 
+##' write sequences with a single entry point
+##'
+##' Format defaults to FASTA, except for .phy/.phylip paths (PHYLIP).
+##' Compressed output (.gz/.bz2/.xz) is written transparently. Sequences
+##' without names are given seq1, seq2, ... before writing.
+##'
+##' @param x XStringSet object
+##' @param file output file
+##' @param format 'auto', 'fasta' or 'phylip'
+##' @param layout 'sequential' (one line per sequence) or 'interleaved'
+##' @param width line width for interleaved FASTA output
+##' @param ... currently unused
+##' @return None (invisibly)
+##' @export
+##' @author Guangchuang Yu
+##' @examples
+##' x <- Biostrings::DNAStringSet(c(a="ACGT", b="TTGCA"))
+##' f <- tempfile(fileext=".fas")
+##' seq_write(x, f)
+seq_write <- function(x, file, format = "auto", layout = "sequential", width = 60, ...) {
+    layout <- match.arg(layout, c("sequential", "interleaved"))
+    x <- .ensure_names(x)
+    if (identical(tolower(format), "auto")) {
+        base <- sub("\\.(gz|bz2|xz)$", "", basename(file), ignore.case = TRUE)
+        ext <- tolower(sub("^.*\\.", "", base))
+        fmt <- if (ext %in% c("phy", "phylip")) "phylip" else "fasta"
+    } else {
+        fmt <- .normalize_format(format)
+        if (!fmt %in% c("fasta", "phylip")) {
+            stop("seq_write supports only 'fasta' and 'phylip' formats", call. = FALSE)
+        }
+    }
+    if (fmt == "phylip") {
+        phy_write(x, file, type = layout)
+    } else if (layout == "interleaved") {
+        fa_write_interleaved(x, file, width = width)
+    } else {
+        fa_write_sequential(x, file)
+    }
+    invisible(NULL)
+}

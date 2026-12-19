@@ -1,10 +1,9 @@
 ##' read sequence alignment file
 ##'
-##'
 ##' @rdname msa-read
 ##' @param file multiple sequence file, gzip/bzip2/xz compressed files are supported (.gz/.bz2/.xz)
 ##' @param type one of 'DNA', 'RNA', 'AA', 'Protein', 'unknown' or 'auto'
-##' @return BStringSet object
+##' @return XStringSet object
 ##' @importFrom Biostrings readBStringSet
 ##' @importFrom Biostrings readDNAStringSet
 ##' @importFrom Biostrings readRNAStringSet
@@ -14,178 +13,186 @@
 ##' @examples
 ##' fa_file <- system.file("extdata/HA.fas", package="seqmagick")
 ##' fa_read(fa_file)
-##' 
+##'
 ##' mega_file <- system.file("extdata/mega/Crab_rRNA.meg", package="seqmagick")
 ##' mega_read(mega_file)
 fa_read <- function(file, type = "auto") {
-    file <- .plain_text_file(file)
-    type <- match.arg(type, c("DNA", "RNA", "AA", "Protein", "unknown", "auto" ))
-    if (type == "auto") {
-        type <- guess_sequence_type(file)
+    type <- match.arg(type, c("DNA", "RNA", "AA", "Protein", "unknown", "auto"))
+    path <- .plain_text_file(file)
+    if (isTRUE(attr(path, "seqmagick_temp"))) {
+        on.exit(unlink(as.character(path)), add = TRUE)
     }
-    type <- toupper(type)
-    switch(type,
-           DNA = readDNAStringSet(file),
-           RNA = readRNAStringSet(file),
-           AA  = readAAStringSet(file),
-           PROTEIN  = readAAStringSet(file),
-           UNKNOWN = readBStringSet(file)
-           )
+    path <- as.character(path)
+    if (identical(type, "auto")) type <- guess_sequence_type(path)
+    switch(toupper(type),
+           DNA     = readDNAStringSet(path),
+           RNA     = readRNAStringSet(path),
+           AA      = readAAStringSet(path),
+           PROTEIN = readAAStringSet(path),
+           UNKNOWN = readBStringSet(path))
 }
-
 
 ##' read aligned sequences in phylip format
 ##'
+##' Both sequential and interleaved layouts are supported, with compressed
+##' input, whitespace tolerance and variable-length (space-containing) names.
 ##'
 ##' @title phy_read
 ##' @param file phylip file
 ##' @importFrom Biostrings BStringSet
-##' @return BStringSet object
+##' @return XStringSet object
 ##' @export
 ##' @author Guangchuang Yu
 ##' @examples
 ##' phy_file <- system.file("extdata/HA.phy", package="seqmagick")
 ##' phy_read(phy_file)
 phy_read <- function(file) {
-    info <- getPhyInfo(file)
-    phy <- readLines(file)
-
-    type <- "interleaved"
-    if (length(phy) == (info$num + 1)) {
-        type <- "sequential"
+    con <- .seq_connection(file, "r")
+    on.exit(close(con))
+    lines <- readLines(con, warn = FALSE)
+    lines <- lines[nzchar(trimws(lines))]
+    if (length(lines) < 2L) {
+        stop("invalid PHYLIP file: missing header or sequences in '",
+             basename(file), "'", call. = FALSE)
     }
 
-    if (type == "sequential") {
-        phy <- phy[-1]
+    hdr <- strsplit(trimws(lines[1L]), "\\s+")[[1L]]
+    if (length(hdr) < 2L) {
+        stop("invalid PHYLIP header in '", basename(file), "'", call. = FALSE)
+    }
+    num <- suppressWarnings(as.numeric(hdr[1L]))
+    width <- suppressWarnings(as.numeric(hdr[2L]))
+    if (is.na(num) || is.na(width) || num < 1 || width < 1) {
+        stop("invalid PHYLIP header in '", basename(file), "'", call. = FALSE)
+    }
+    num <- as.integer(num)
+    width <- as.integer(width)
 
-        ii <- nchar(phy) - info$width
-        nm <- gsub("\\s+$", "", substring(phy, 1,ii-1))
-        seq_str <- substring(phy, ii+1, nchar(phy))
+    data <- sub("\\s+$", "", lines[-1L])
+    ndat <- length(data)
+    if (ndat < num) {
+        stop("incomplete PHYLIP file: expected ", num, " sequences, found ",
+             ndat, " in '", basename(file), "'", call. = FALSE)
+    }
 
-        ## may use \t and lines are not in equal length
-        ## nm <- gsub("\\s+[^\\s]+$", "", phy)
-        ## seq_str <- gsub("^[^\\s]+\\s+", "", phy)
-
+    if (ndat == num) {
+        ## sequential: the last `width` characters are the sequence;
+        ## everything before them (spaces included) is the name
+        nms <- vapply(data, function(line) {
+            start <- nchar(line) - width + 1L
+            if (start <= 1L) return("")
+            trimws(substring(line, 1L, start - 1L))
+        }, character(1L), USE.NAMES = FALSE)
+        seqs <- vapply(data, function(line) {
+            start <- nchar(line) - width + 1L
+            if (start < 1L) return("")
+            gsub("\\s+", "", substring(line, start, nchar(line)))
+        }, character(1L), USE.NAMES = FALSE)
     } else {
-        phy <- phy[nchar(phy) != 0]
-        phy <- phy[-1]
-        ii <- regexpr("\\S", phy[info$num+2])
-        nn <- nchar(phy[info$num+2])
-        nm <- gsub("\\s+$", "", substring(phy[1:info$num], 1,ii-1))
-        ss <- substring(phy, ii, nn)
-
-        seq_str <- sapply(1:info$num, function(i) {
-            j <- seq(i, length(ss), by=info$num)
-            gsub(" ", "", paste0(ss[j], sep="", collapse=""))
-        })
-    }
-
-    names(seq_str) <- nm
-    ## BStringSet(seq_str)
-    switch(guess_sequence_type(seq_str[1]),
-           DNA = DNAStringSet(seq_str),
-           RNA = RNAStringSet(seq_str),
-           AA = AAStringSet(seq_str))
-}
-
-guess_sequence_type <- function(string) {
-    if (file.exists(string)){
-        con <- .seq_connection(string, "r")
-        on.exit(close(con))
-        seqstr <- readLines(con, n=20)
-        if (length(seqstr)==2 || grepl("^>", seqstr[[3]])){
-            # >seq1
-            # AGCGTACGTGACGTAGCGTAGC
-            # >seq2
-            a <- seqstr[2]
-        }else{
-            # >seq1
-            # ---------
-            # AGCG----C
-            # ---------
-            # >seq2
-            seqind <- grep("^>", seqstr)
-            if (length(seqind) < 2){
-                a <- paste0(seqstr[-1], collapse="")
-            }else{
-                inds <- seqind[1] + 1
-                inde <- seqind[2] - 1
-                a <- paste0(seqstr[inds:inde], collapse="")
-            }
+        ## interleaved: the first block carries names, later blocks only
+        ## sequences. The sequence start column is taken from block 2.
+        block1 <- data[seq_len(num)]
+        start <- regexpr("\\S", data[num + 1L])[1L]
+        if (start < 1L) start <- 1L
+        nms <- vapply(block1, function(line) {
+            trimws(substring(line, 1L, start - 1L))
+        }, character(1L), USE.NAMES = FALSE)
+        seqs <- vapply(block1, function(line) {
+            gsub("\\s+", "", substring(line, start, nchar(line)))
+        }, character(1L), USE.NAMES = FALSE)
+        for (b in seq_len(ceiling(ndat / num))[-1L]) {
+            idx <- ((b - 1L) * num + 1L):min(b * num, ndat)
+            part <- vapply(data[idx], function(line) {
+                gsub("\\s+", "", substring(line, start, nchar(line)))
+            }, character(1L), USE.NAMES = FALSE)
+            seqs <- paste0(seqs, part)
         }
-    }else{
-        a <- string
-    }
-    a <- strsplit(toupper(a), split="")[[1]]
-    freq1 <- mean(a %in% c('A', 'C', 'G', 'T', 'X', 'N', '-') )
-    freq2 <- mean(a %in% c('A', 'C', 'G', 'T', 'N'))
-    if (freq1 > 0.9 && freq2 > 0) {
-        return('DNA')
     }
 
-    freq3 <- mean(a %in% c('A', 'C', 'G', 'U', 'X', 'N', '-'))
-    freq4 <- mean(a %in% c('T'))
-    freq5 <- mean(a %in% c('U'))
-    if (freq3 > 0.9 && freq4==0 && freq5 > 0) {
-        return('RNA')
-    }
-
-    return('AA')
+    names(seqs) <- nms
+    .as_xstringset(seqs, "auto")
 }
-
-
 
 ##' extract accession number and sequence from genbank file
 ##'
-##' 
 ##' @title gb_read
-##' @param file input genbank file
+##' @param file input genbank file (a vector of files is also accepted)
 ##' @return sequence object
 ##' @export
 ##' @author Guangchuang Yu
 gb_read <- function(file) {
     res <- vapply(file, gb_read_item, FUN.VALUE = character(1))
-    
     f <- tempfile(fileext = ".fasta")
-    cat(res, file = f, sep="")
+    on.exit(unlink(f), add = TRUE)
+    cat(res, file = f, sep = "")
     fa_read(f)
 }
 
 gb_read_item <- function(file) {
-    x <- readLines(file)
-    acc <- sub("\\w+\\s+(\\w+)$", "\\1", x[grep("^ACCESSION", x)])
-    src <- sub("SOURCE\\s+",  "", x[grep("^SOURCE",x)])
-    header <- paste0(src, "(", acc, ")")
-    i <- grep("ORIGIN", x)
-    ss <- x[(i+1):length(x)]
-    ss <- ss[1:(grep("//", ss) -1)]
+    con <- .seq_connection(file, "r")
+    on.exit(close(con))
+    x <- readLines(con, warn = FALSE)
+    if (!length(x)) {
+        stop("empty GenBank file: '", basename(file), "'", call. = FALSE)
+    }
+
+    src <- x[grep("^SOURCE", x)]
+    if (!length(src)) {
+        stop("missing SOURCE line in GenBank file: '", basename(file), "'",
+             call. = FALSE)
+    }
+    acc <- x[grep("^ACCESSION", x)]
+    acc_val <- if (length(acc)) sub("^\\S+\\s+(\\S+).*$", "\\1", acc[1L]) else ""
+    src_val <- sub("^SOURCE\\s+", "", src[1L])
+    header <- if (nzchar(acc_val)) paste0(src_val, "(", acc_val, ")") else src_val
+
+    i <- grep("^ORIGIN", x)
+    if (!length(i)) {
+        stop("missing ORIGIN line in GenBank file: '", basename(file), "'",
+             call. = FALSE)
+    }
+    end <- grep("^//", x)
+    if (!length(end) || end[1L] <= i[1L]) {
+        stop("missing '//' terminator in GenBank file: '", basename(file), "'",
+             call. = FALSE)
+    }
+    if (end[1L] == i[1L] + 1L) {
+        stop("no sequence found in GenBank file: '", basename(file), "'",
+             call. = FALSE)
+    }
+
+    ss <- x[(i[1L] + 1L):(end[1L] - 1L)]
     ss <- gsub("\\s+\\d+", "", ss)
     ss <- gsub("\\s+", "", ss)
     ss <- paste0(ss, collapse = "")
-
-    # f <- tempfile(fileext = ".fasta")
-    # cat(">",  file = f, append = TRUE)
-    # cat(header,  file = f, append = TRUE, sep = "\n")
-    # cat(ss,  file = f, append = TRUE, sep = "\n")
-    # fa_read(f)
-
+    if (!nzchar(ss)) {
+        stop("no sequence found in GenBank file: '", basename(file), "'",
+             call. = FALSE)
+    }
     sprintf(">%s\n%s\n", header, ss)
 }
-
-
-
 
 #' @rdname msa-read
 #' @export
 clw_read <- function(file, type = "auto") {
-    x <- readLines(file)
-    program <- toupper(sub("(\\w+)\\s.*", "\\1", x[1], perl=use_perl()))
-    if (!program %in% c("CLUSTAL", "MUSCLE")) {
-        stop("wrong file format")
+    con <- .seq_connection(file, "r")
+    on.exit(close(con))
+    x <- readLines(con, warn = FALSE)
+    if (!length(x)) {
+        stop("empty CLUSTAL file: '", basename(file), "'", call. = FALSE)
     }
-    i <- grep("^\\s+", x, perl=use_perl())
-    x <- x[-c(1, i)]
-    
+    program <- toupper(sub("^(\\S+)\\s.*", "\\1", x[1L]))
+    if (!program %in% c("CLUSTAL", "MUSCLE")) {
+        stop("wrong file format: not a CLUSTAL/MUSCLE file ('",
+             basename(file), "')", call. = FALSE)
+    }
+    i <- grep("^\\s+", x, perl = TRUE)
+    x <- x[-c(1L, i)]
+    x <- x[nzchar(trimws(x))]
+    if (!length(x)) {
+        stop("no sequence found in CLUSTAL file: '", basename(file), "'",
+             call. = FALSE)
+    }
     y <- parse_name_seq(x)
     y <- collapse_seqs(y$seqname, y$seqs)
     build_seq_object(y, type)
@@ -195,20 +202,120 @@ clw_read <- function(file, type = "auto") {
 #' @export
 #' @importFrom stats setNames
 sth_read <- function(file, type = "auto") {
-    # STOCKHOLM file
+    ## STOCKHOLM file: blocks may repeat; keep first-appearance order
     con <- .seq_connection(file, "r")
     on.exit(close(con))
-    x <- readLines(con)
-    if (!grepl("STOCKHOLM", x[1], perl=use_perl())) {
-        stop("wrong file format")
+    x <- readLines(con, warn = FALSE)
+    if (!length(x) || !grepl("STOCKHOLM", x[1L], fixed = TRUE)) {
+        stop("wrong file format: not a STOCKHOLM file ('",
+             basename(file), "')", call. = FALSE)
     }
 
-    seqname <- x[grep("^#=GS", x, perl=use_perl())]
-    seqname <- sub("#=GS\\s(\\S+)\\s.*", "\\1", seqname, perl=use_perl())
+    ## drop annotations (#=GS/#=GF/#=GC/#=GR, ...) and block terminators
+    x <- x[!grepl("^\\s*(#|//)", x, perl = TRUE)]
+    x <- x[nzchar(trimws(x))]
+    if (!length(x)) {
+        stop("no sequence found in STOCKHOLM file: '", basename(file), "'",
+             call. = FALSE)
+    }
 
-    key <- sub("^(\\S+)\\s.*", "\\1", x, perl=use_perl())
-    value <- sub("^\\S+\\s+", "", x, perl=use_perl())
-    i <- which(key %in% seqname)
-    seqs <- setNames(value[i], key[i])
-    build_seq_object(seqs, type)
+    nms <- character()
+    seqs <- character()
+    for (line in x) {
+        parts <- strsplit(trimws(line), "\\s+")[[1L]]
+        if (length(parts) < 2L) next
+        nm <- parts[1L]
+        s <- paste0(parts[-1L], collapse = "")
+        if (!nzchar(s)) next
+        idx <- match(nm, nms)
+        if (is.na(idx)) {
+            nms <- c(nms, nm)
+            seqs <- c(seqs, s)
+        } else {
+            seqs[idx] <- paste0(seqs[idx], s)
+        }
+    }
+    if (!length(seqs)) {
+        stop("no sequence found in STOCKHOLM file: '", basename(file), "'",
+             call. = FALSE)
+    }
+    names(seqs) <- nms
+    .as_xstringset(seqs, type)
+}
+
+## normalize a user supplied format name
+.normalize_format <- function(format) {
+    f <- tolower(format)
+    key <- list(fasta = c("fasta", "fa", "fas", "fna", "faa"),
+                phylip = c("phylip", "phy"),
+                clustal = c("clustal", "clw", "aln"),
+                stockholm = c("stockholm", "sth", "sto"),
+                mega = c("mega", "meg"),
+                genbank = c("genbank", "gb", "gbk"))
+    for (nm in names(key)) {
+        if (f %in% key[[nm]]) return(nm)
+    }
+    stop("unsupported sequence format: ", format, call. = FALSE)
+}
+
+## extension fallback; compression suffixes are peeled off first
+.format_from_ext <- function(file) {
+    base <- sub("\\.(gz|bz2|xz)$", "", basename(file), ignore.case = TRUE)
+    ext <- tolower(sub("^.*\\.", "", base))
+    switch(ext,
+           phy = "phylip", phylip = "phylip",
+           gb = "genbank", gbk = "genbank", genbank = "genbank",
+           clw = "clustal", aln = "clustal", clustal = "clustal",
+           sth = "stockholm", sto = "stockholm", stockholm = "stockholm",
+           meg = "mega", mega = "mega",
+           "fasta")
+}
+
+## content first, extension as fallback
+.detect_format <- function(file, format = "auto") {
+    if (!identical(tolower(format), "auto")) return(.normalize_format(format))
+    con <- .seq_connection(file, "r")
+    on.exit(close(con))
+    head <- readLines(con, n = 50L, warn = FALSE)
+    head <- head[nzchar(trimws(head))]
+    if (length(head)) {
+        first <- toupper(trimws(head[1L]))
+        if (startsWith(first, ">")) return("fasta")
+        if (grepl("^(CLUSTAL|MUSCLE)\\b", first, perl = TRUE)) return("clustal")
+        if (grepl("^#\\s*STOCKHOLM\\b", first, perl = TRUE)) return("stockholm")
+        if (grepl("^LOCUS\\b", first, perl = TRUE)) return("genbank")
+        if (grepl("^\\d+\\s+\\d+\\b", first, perl = TRUE)) return("phylip")
+        if (any(grepl("^#MEGA\\b|^!FORMAT\\b", toupper(trimws(head)), perl = TRUE))) {
+            return("mega")
+        }
+    }
+    .format_from_ext(file)
+}
+
+##' read a sequence file, detecting its format automatically
+##'
+##' Format is inferred from file content first, with the extension used as a
+##' fallback. MEGA files with several genes are returned as a list.
+##'
+##' @param file input file (compression is handled transparently)
+##' @param format one of 'auto', 'fasta', 'phylip', 'clustal', 'stockholm',
+##'        'mega' or 'genbank'
+##' @param type sequence type for FASTA/CLUSTAL/STOCKHOLM input
+##' @param ... currently unused
+##' @return XStringSet (or a list for multi-gene MEGA files)
+##' @export
+##' @author Guangchuang Yu
+##' @examples
+##' fa_file <- system.file("extdata/HA.fas", package="seqmagick")
+##' seq_read(fa_file)
+seq_read <- function(file, format = "auto", type = "auto", ...) {
+    fmt <- .detect_format(file, format)
+    switch(fmt,
+           fasta     = fa_read(file, type = type),
+           phylip    = phy_read(file),
+           clustal   = clw_read(file, type = type),
+           stockholm = sth_read(file, type = type),
+           mega      = mega_read(file),
+           genbank   = gb_read(file),
+           stop("unsupported sequence format: ", format, call. = FALSE))
 }

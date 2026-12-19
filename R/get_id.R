@@ -14,5 +14,10 @@
 ##' get_id(names(x)[1:5], sep = " ", position=1)
 get_id <- function(x, sep=" ", position) {
     res <- tokenize(x, sep)
-    sapply(res, function(x) x[position])
+    vapply(res, function(y) {
+        if (is.na(position) || position < 1L || position > length(y))
+            NA_character_
+        else
+            y[position]
+    }, character(1), USE.NAMES=TRUE)
 }
