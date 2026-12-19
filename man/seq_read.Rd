@@ -10,7 +10,7 @@ seq_read(file, format = "auto", type = "auto", ...)
 \item{file}{input file (compression is handled transparently)}
 
 \item{format}{one of 'auto', 'fasta', 'phylip', 'clustal', 'stockholm',
-'mega' or 'genbank'}
+'nexus', 'mega' or 'genbank'}
 
 \item{type}{sequence type for FASTA/CLUSTAL/STOCKHOLM input}
 

@@ -30,7 +30,7 @@ renameTXT <- function(txt_file, name_file, sep="_", split=TRUE) {
 }
 
 .write_lines <- function(path, lines) {
-    con <- file(path, "w")
+    con <- .seq_connection(path, "w")
     on.exit(close(con))
     writeLines(lines, con)
 }

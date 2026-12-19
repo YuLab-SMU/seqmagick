@@ -11,11 +11,11 @@ seq_write(x, file, format = "auto", layout = "sequential", width = 60, ...)
 
 \item{file}{output file}
 
-\item{format}{'auto', 'fasta' or 'phylip'}
+\item{format}{'auto', 'fasta', 'phylip' or 'nexus'}
 
 \item{layout}{'sequential' (one line per sequence) or 'interleaved'}
 
-\item{width}{line width for interleaved FASTA output}
+\item{width}{line width for interleaved FASTA/NEXUS output}
 
 \item{...}{currently unused}
 }
@@ -23,9 +23,10 @@ seq_write(x, file, format = "auto", layout = "sequential", width = 60, ...)
 None (invisibly)
 }
 \description{
-Format defaults to FASTA, except for .phy/.phylip paths (PHYLIP).
-Compressed output (.gz/.bz2/.xz) is written transparently. Sequences
-without names are given seq1, seq2, ... before writing.
+Format defaults to FASTA, except for .phy/.phylip paths (PHYLIP) and
+.nex/.nxs/.nexus paths (NEXUS). Compressed output (.gz/.bz2/.xz) is
+written transparently. Sequences without names are given seq1, seq2, ...
+before writing.
 }
 \examples{
 x <- Biostrings::DNAStringSet(c(a="ACGT", b="TTGCA"))

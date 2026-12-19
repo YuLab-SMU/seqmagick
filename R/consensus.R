@@ -18,6 +18,12 @@
 ##' consensus(aln)
 ##' }
 consensus <- function(x, type="DNA") {
+    ## BStringSet() below would erase the alphabet class, so reject protein
+    ## input here too instead of silently returning an all-gap consensus.
+    if (inherits(x, c("AAStringSet", "AAbin"))) {
+        stop("currently only DNA is supported; protein input detected...",
+             call. = FALSE)
+    }
     bs_consensus(BStringSet(x), type=type)
 }
 
@@ -35,12 +41,36 @@ consensus <- function(x, type="DNA") {
 ##' @export
 ##' @author Guangchuang Yu
 bs_consensus <- function(x, type="DNA", r=1) {
+    ## consensusMatrix() counts every character it sees, but only A/C/G/T
+    ## are meaningful here. Reject protein input explicitly (before width()
+    ## can fail on a non-XStringSet class) rather than returning gaps.
+    if (inherits(x, c("AAStringSet", "AAbin"))) {
+        stop("currently only DNA is supported; protein input detected...",
+             call. = FALSE)
+    }
     if (length(unique(width(x))) != 1) {
         stop("input sequences were not aligned...")
     }
     
     if (type != "DNA")
         stop("currently only DNA is supported...")
+    
+    chr <- toupper(as.character(x))
+    ## letters that may legitimately appear in a DNA alignment but are not
+    ## counted as a base (gaps, IUPAC ambiguity codes, missing data)
+    tolerated <- c("A", "C", "G", "T", "N", "R", "Y", "S", "W", "K",
+                   "M", "B", "D", "H", "V", "U", "X", "-", "+", ".", "?")
+    chars <- unique(unlist(strsplit(chr, "", fixed=TRUE), use.names=FALSE))
+    bad <- setdiff(chars, tolerated)
+    if (length(bad)) {
+        stop("currently only DNA is supported; protein characters found: ",
+             paste(sort(bad), collapse=", "), call. = FALSE)
+    }
+    ## consensusMatrix() keys its rows on the observed characters, so
+    ## lowercase input has to be uppercased first; keep the names so the
+    ## matrix columns (and therefore the consensus positions) are preserved.
+    names(chr) <- names(x)
+    x <- BStringSet(chr)
     
     alphabet <- c("A", "C", "G", "T")
     cm <- consensusMatrix(x)

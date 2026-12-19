@@ -103,6 +103,25 @@ test_that("phy_read reads gzip-compressed phylip", {
     expect_identical(as.character(y), as.character(x))
 })
 
+test_that("phy_read ignores a trailing PHYLIP tree section", {
+    x <- .rf_aln(85L, with_gap = TRUE)
+    f_seq <- tempfile(fileext = ".phy")
+    f_int <- tempfile(fileext = ".phy")
+    on.exit(unlink(c(f_seq, f_int)), add = TRUE)
+
+    phy_write(x, f_seq, type = "sequential")
+    writeLines(c(readLines(f_seq), "1", "(s1,s2);"), f_seq)
+    y_seq <- phy_read(f_seq)
+    expect_identical(as.character(y_seq), as.character(x))
+    expect_identical(names(y_seq), names(x))
+
+    phy_write(x, f_int, type = "interleaved")
+    writeLines(c(readLines(f_int), "1", "(s1,s2);"), f_int)
+    y_int <- phy_read(f_int)
+    expect_identical(as.character(y_int), as.character(x))
+    expect_identical(names(y_int), names(x))
+})
+
 test_that("clw_read collapses multi-block CLUSTAL records", {
     f <- .rf_write_lines(c(
         "CLUSTAL W(1.83) multiple sequence alignment",

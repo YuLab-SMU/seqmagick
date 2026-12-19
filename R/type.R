@@ -16,17 +16,22 @@ guess_sequence_type <- function(string) {
         stop("no sequence found; cannot guess sequence type", call. = FALSE)
     }
 
-    freq1 <- mean(a %in% c("A", "C", "G", "T", "X", "N", "-"))
-    freq2 <- mean(a %in% c("A", "C", "G", "T", "N"))
-    if (freq1 > 0.9 && freq2 > 0) {
-        return("DNA")
-    }
+    ## Full IUPAC nucleotide alphabet (ambiguity codes plus the common
+    ## missing/gap placeholders). Protein-specific letters rule out amino
+    ## acids: they never occur in nucleotide data but frequently occur in
+    ## protein sequences that otherwise contain T/U.
+    iupac <- c("A", "C", "G", "T", "U", "R", "Y", "S", "W", "K",
+               "M", "B", "D", "H", "V", "N", "X", "-", "+", ".", "?")
+    protein_only <- c("E", "F", "I", "L", "P", "Q", "Z", "J", "O")
 
-    freq3 <- mean(a %in% c("A", "C", "G", "U", "X", "N", "-"))
-    freq4 <- mean(a %in% "T")
-    freq5 <- mean(a %in% "U")
-    if (freq3 > 0.9 && freq4 == 0 && freq5 > 0) {
-        return("RNA")
+    if (any(a %in% protein_only)) {
+        return("AA")
+    }
+    if (mean(a %in% iupac) > 0.9) {
+        has_t <- any(a %in% "T")
+        has_u <- any(a %in% "U")
+        if (has_u && !has_t) return("RNA")
+        return("DNA")
     }
 
     "AA"
@@ -76,6 +81,9 @@ guess_sequence_type <- function(string) {
         type <- guess_sequence_type(seqs[1L])
     }
     type <- toupper(type)
+    if (type %in% c("DNA", "RNA")) {
+        seqs <- .map_invalid_nucleotides(seqs, type)
+    }
     switch(type,
            DNA = DNAStringSet(seqs),
            RNA = RNAStringSet(seqs),
@@ -83,4 +91,24 @@ guess_sequence_type <- function(string) {
            PROTEIN = AAStringSet(seqs),
            UNKNOWN = BStringSet(seqs),
            BStringSet(seqs))
+}
+
+## Replace characters that Biostrings DNA/RNA alphabets do not accept.
+## Returns the (possibly modified) sequence strings; warns when anything
+## was changed so the user knows the stored sequence is not byte-identical.
+.map_invalid_nucleotides <- function(seqs, type, context = "") {
+    prefix <- if (nzchar(context)) paste0(context, ": ") else ""
+    has_x <- grepl("[Xx]", seqs)
+    if (any(has_x)) {
+        warning(prefix, "sequence contains 'X', which is not a valid ",
+                type, " character; mapped 'X' to 'N'.", call. = FALSE)
+        seqs[has_x] <- gsub("[Xx]", "N", seqs[has_x])
+    }
+    has_q <- grepl("?", seqs, fixed = TRUE)
+    if (any(has_q)) {
+        warning(prefix, "sequence contains '?', which is not a valid ",
+                type, " character; mapped '?' to 'N'.", call. = FALSE)
+        seqs[has_q] <- gsub("?", "N", seqs[has_q], fixed = TRUE)
+    }
+    seqs
 }

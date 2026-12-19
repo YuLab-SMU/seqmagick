@@ -105,19 +105,7 @@ parse_name_seq <- function(records) {
 
 
 build_seq_object <- function(seq_str, type) {
-    if (is.na(type) || type == "auto") {
-        type <- guess_sequence_type(seq_str[1])
-    }
-
-    type <- toupper(type)
-    
-    switch(type,
-           DNA = DNAStringSet(seq_str),
-           RNA = RNAStringSet(seq_str),
-           AA  = AAStringSet(seq_str),
-           PROTEIN  = AAStringSet(seq_str),
-           UNKNOWN = BStringSet(seq_str)
-           )    
+    .as_xstringset(seq_str, type)
 }
 
 mega_format <- function(header) {

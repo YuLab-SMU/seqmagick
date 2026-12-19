@@ -48,11 +48,14 @@ fa_summary <- function(x) {
     cnt <- .sequence_letter_counts(x)
 
     ## A BStringSet has no declared alphabet. Match fa_read()'s auto
-    ## detection: nucleotide-only content is treated as DNA/RNA, while any
-    ## other letter (IUPAC ambiguity codes included, as guess_sequence_type
-    ## does) means protein -- otherwise fa_summary(file) and
-    ## fa_summary(fa_read(file, type="unknown")) would disagree.
-    nucleic <- c("A", "C", "G", "T", "U", "N", "-", "+", ".")
+    ## detection using the full IUPAC nucleic alphabet plus common
+    ## missing-data markers, so fa_summary(file) and
+    ## fa_summary(fa_read(file, type="unknown")) agree.
+    ## keep this in sync with guess_sequence_type() so a BStringSet and the
+    ## same content read from a fasta file summarize identically.
+    nucleic <- c("A", "C", "G", "T", "U", "N",
+                 "R", "Y", "S", "W", "K", "M", "B", "D", "H", "V",
+                 "X", "-", "+", ".", "?")
     is_protein <- inherits(x, "AAStringSet") ||
         (inherits(x, "BStringSet") && any(!names(cnt) %in% nucleic))
 
@@ -86,8 +89,21 @@ fa_summary <- function(x) {
         names(cnt) <- toupper(colnames(af))
         return(cnt)
     }
-    ## BStringSet / unknown alphabet: tabulate characters per element
-    ch <- unlist(strsplit(as.character(x), "", fixed=TRUE), use.names=FALSE)
-    tbl <- table(toupper(ch))
-    setNames(as.numeric(tbl), names(tbl))
+    ## BStringSet / unknown alphabet: count characters one sequence at a
+    ## time and add the per-sequence tables up. Exploding the characters of
+    ## every sequence into one big vector (the old strsplit/unlist approach)
+    ## does not scale to large inputs.
+    parts <- lapply(as.character(x), function(s) {
+        ch <- strsplit(s, "", fixed=TRUE)[[1L]]
+        ch <- ch[nzchar(ch)]
+        if (!length(ch)) return(NULL)
+        tb <- table(toupper(ch))
+        setNames(as.numeric(tb), names(tb))
+    })
+    parts <- Filter(function(p) !is.null(p) && length(p), parts)
+    if (!length(parts)) return(setNames(numeric(0), character(0)))
+    nms <- sort(unique(unlist(lapply(parts, names), use.names=FALSE)))
+    cnt <- setNames(numeric(length(nms)), nms)
+    for (p in parts) cnt[names(p)] <- cnt[names(p)] + p
+    cnt
 }

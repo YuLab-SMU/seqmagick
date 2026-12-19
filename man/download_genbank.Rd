@@ -9,17 +9,22 @@ download_genbank(acc, db = "nuccore", format = "genbank", outfile = NULL)
 \arguments{
 \item{acc}{accession number(s)}
 
-\item{db}{supported db, currently 'nuccore'}
+\item{db}{supported db, common choices are 'nuccore' and 'protein'}
 
 \item{format}{one of 'genbank' or 'fasta'}
 
 \item{outfile}{output file, by default, acc.gb or acc.fa}
 }
 \value{
-output file vector
+invisible vector of output file paths
 }
 \description{
 download genbank or fasta file by accession number
+}
+\details{
+Fetching is done via \pkg{rentrez}; its API key and rate limiting
+  are used automatically. Each record is written atomically (a temporary
+  file in the destination directory is renamed on success only).
 }
 \examples{
 \dontrun{

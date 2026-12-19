@@ -43,7 +43,7 @@ test_that("phylip round-trip (interleaved)", {
     p <- phy_read(phy)
     f <- tempfile(fileext=".phy")
     phy_write(p, f, type="interleaved")
-    q <- phy_read(f)
+    expect_warning(q <- phy_read(f), "sequence names appear to contain spaces")
     expect_identical(names(q), names(p))
     expect_identical(gsub("-", "", unname(as.character(q))),
                      gsub("-", "", unname(as.character(p))))

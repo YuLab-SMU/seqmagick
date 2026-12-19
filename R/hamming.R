@@ -28,7 +28,11 @@ bs_hamming <- function(x, count_indel=FALSE, ...) {
     }
     
     if (n == 2) {
-        return(str_hamming(toString(x[1]), toString(x[2]), count_indel, ...))
+        ## charVector_hamming() announces when indels are skipped; the
+        ## multi-sequence branch is already silent, so keep the pairwise
+        ## branch quiet too (return value / count_indel semantics unchanged).
+        return(suppressMessages(
+            str_hamming(toString(x[1]), toString(x[2]), count_indel, ...)))
     }
     
     seqs <- do.call(rbind, strsplit(as.character(x), "", fixed=TRUE))

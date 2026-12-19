@@ -1,5 +1,11 @@
 # seqmagick 0.2.0
 
++ add `ncbi_fetch()` for accession-based retrieval from NCBI via `rentrez`, supporting FASTA and GenBank formats and the `nuccore`/`protein` databases; `ncbi_fa_read()` and `download_genbank()` remain as compatible wrappers (2026-12-19, Sat)
++ add `as.dnabin()`, `as.aabin()` and `as_xstringset()` to convert between Biostrings `XStringSet` and `ape` `DNAbin`/`AAbin` objects, enabling bridge use with `treeio`/`ggtree` (2026-12-19, Sat)
++ `phy_read()` ignores trailing PHYLIP tree sections after the sequence matrix (2026-12-19, Sat)
++ add `nexus_read()` and `nexus_write()` for NEXUS sequence alignment blocks (`CHARACTERS`/`DATA`), supporting `NOLABELS`, interleaved matrices, comments, `MATCHCHAR` and `MISSING`; `seq_write()`/`seq_read()` support `.nex` files, and tree blocks are ignored (2026-12-19, Sat)
++ fix PHYLIP interleaved continuation parsing, IUPAC sequence type guessing, consensus on lowercase/protein input, `as_xstringset()` missing-data handling, `renameTXT()` compressed output, NEXUS label validation and `fa_write()`/`phy_write()` `layout` argument; warn when `X` is mapped to `N` for DNA/RNA or when space-containing PHYLIP names require fixed-column parsing (2026-12-19, Sat)
++ move the user guide from the package vignette to the treedata-book 2ed chapter "Sequence Data with seqmagick"; README updated accordingly (2026-12-19, Sat)
 + add `seq_read()` and `seq_write()` as unified entry points with automatic format detection (FASTA, PHYLIP, CLUSTAL, STOCKHOLM, MEGA and GenBank) and compressed I/O (2026-12-19, Sat)
 + extend transparent gzip/bzip2/xz support to all sequence readers/writers and helper functions (2026-12-19, Sat)
 + rewrite PHYLIP parser/writer to support variable-width names and preserve long interleaved alignments; fix round-trip data loss (2026-12-19, Sat)

@@ -4,9 +4,9 @@
 \name{seqmagick-package}
 \alias{seqmagick}
 \alias{seqmagick-package}
-\title{seqmagick: Sequence Manipulation Utilities}
+\title{seqmagick: Biological Sequence File Conversion and Manipulation Utilities}
 \description{
-Tools for reading and writing biological sequences in multiple formats, including 'FASTA', 'PHYLIP', 'CLUSTAL', 'STOCKHOLM', 'MEGA' and 'GenBank'. Supports interleaved and sequential layouts where applicable, and reads or writes gzip, bzip2 and xz compressed files transparently. Converts between formats, renames sequences via a two-column mapping, summarizes sequence counts, lengths, GC content and ambiguous characters, and manipulates sequence sets (e.g., filtering by patterns and computing consensus sequences from alignments). Also includes functions to download nucleotide records from NCBI by accession.
+Tools for reading, writing and manipulating biological sequences. A unified interface ('seq_read()' and 'seq_write()') detects common file formats, including 'FASTA', 'PHYLIP', 'CLUSTAL', 'STOCKHOLM', 'NEXUS', 'MEGA' and 'GenBank', supports sequential and interleaved layouts where applicable, and transparently handles 'gzip', 'bzip2' and 'xz' compressed files. Provides format conversion, sequence filtering and renaming, consensus sequences from alignments, pairwise Hamming distances, and summaries of sequence counts, lengths, GC content and ambiguous characters. Optional utilities align sequences with 'MUSCLE' and convert BAM alignment files into aligned sequences when the suggested Bioconductor packages are installed. Nucleotide and protein records can be fetched from 'NCBI' with 'rentrez' by accession number, and sequence objects can be converted to and from 'ape' 'DNAbin'/'AAbin' objects.
 }
 \seealso{
 Useful links:

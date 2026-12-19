@@ -9,15 +9,20 @@ ncbi_fa_read(acc, db = "nuccore", type = "auto")
 \arguments{
 \item{acc}{accession number(s)}
 
-\item{db}{supported db, currently 'nuccore'}
+\item{db}{supported db, common choices are 'nuccore' and 'protein'}
 
-\item{type}{one of 'DNA', 'RNA', 'AA', 'unknown' or 'auto'}
+\item{type}{one of 'DNA', 'RNA', 'AA', 'Protein', 'unknown' or 'auto'}
 }
 \value{
-BStringSet object
+XStringSet object
 }
 \description{
 download fasta sequence by accession number and read as sequence object
+}
+\details{
+This is a thin compatibility wrapper around [ncbi_fetch()] with
+`format = "fasta"`. For backwards compatibility, accession version
+suffixes (e.g. `.1`) are stripped before fetching.
 }
 \examples{
 \dontrun{

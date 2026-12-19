@@ -3,7 +3,10 @@
 ##' @title fa_write
 ##' @param x XStringSet object
 ##' @param outfile output file
-##' @param type one of interleaved and sequential
+##' @param layout one of "interleaved" and "sequential"; the recommended way
+##'   to control the output layout (preferred over the legacy `type` alias)
+##' @param type legacy alias for `layout`, kept for backward compatibility;
+##'   supply either `type` or `layout`, not both
 ##' @return None
 ##' @export
 ##' @author Guangchuang Yu
@@ -13,10 +16,10 @@
 ##' x <- phy_read(phy_file)
 ##' fa_file <- tempfile(fileext = '.fas')
 ##' fa_write(x, fa_file)
-fa_write <- function(x, outfile, type="interleaved") {
-    type <- match.arg(type, c("interleaved", "sequential"))
+fa_write <- function(x, outfile, type = NULL, layout = NULL) {
+    layout <- .writer_layout(type, layout, "interleaved", "fa_write")
     x <- .ensure_names(x)
-    if (type == "interleaved") {
+    if (layout == "interleaved") {
         fa_write_interleaved(x, outfile, width = 60L)
     } else {
         fa_write_sequential(x, outfile)
@@ -28,7 +31,10 @@ fa_write <- function(x, outfile, type="interleaved") {
 ##' @title phy_write
 ##' @param x XStringSet object
 ##' @param outfile output file
-##' @param type one of interleaved and sequential
+##' @param layout one of "interleaved" and "sequential"; the recommended way
+##'   to control the output layout (preferred over the legacy `type` alias)
+##' @param type legacy alias for `layout`, kept for backward compatibility;
+##'   supply either `type` or `layout`, not both
 ##' @return None
 ##' @export
 ##' @author Guangchuang Yu
@@ -40,14 +46,32 @@ fa_write <- function(x, outfile, type="interleaved") {
 ##' phy_file <- tempfile(fileext = '.phy')
 ##' phy_write(aln, phy_file)
 ##' }
-phy_write <- function(x, outfile, type="sequential") {
-    type <- match.arg(type, c("interleaved", "sequential"))
+phy_write <- function(x, outfile, type = NULL, layout = NULL) {
+    layout <- .writer_layout(type, layout, "sequential", "phy_write")
     x <- .ensure_names(x)
-    if (type == "interleaved") {
+    if (layout == "interleaved") {
         phy_write_interleaved(x, outfile)
     } else {
         phy_write_sequential(x, outfile)
     }
+}
+
+## Resolve the output layout for fa_write()/phy_write(). `layout` is the
+## preferred argument; `type` is a legacy alias kept fully compatible (also
+## for positional calls such as fa_write(x, f, "sequential")). Supplying both
+## is an error rather than a silent preference.
+.writer_layout <- function(type, layout, default, fn) {
+    if (!is.null(type) && !is.null(layout)) {
+        stop(fn, "(): supply only one of 'type' or 'layout', not both",
+             call. = FALSE)
+    }
+    if (!is.null(layout)) {
+        return(match.arg(layout, c("interleaved", "sequential")))
+    }
+    if (!is.null(type)) {
+        return(match.arg(type, c("interleaved", "sequential")))
+    }
+    default
 }
 
 check_alnseq <- function(x) {
@@ -130,15 +154,16 @@ fa_write_sequential <- function(x, outfile) {
 
 ##' write sequences with a single entry point
 ##'
-##' Format defaults to FASTA, except for .phy/.phylip paths (PHYLIP).
-##' Compressed output (.gz/.bz2/.xz) is written transparently. Sequences
-##' without names are given seq1, seq2, ... before writing.
+##' Format defaults to FASTA, except for .phy/.phylip paths (PHYLIP) and
+##' .nex/.nxs/.nexus paths (NEXUS). Compressed output (.gz/.bz2/.xz) is
+##' written transparently. Sequences without names are given seq1, seq2, ...
+##' before writing.
 ##'
 ##' @param x XStringSet object
 ##' @param file output file
-##' @param format 'auto', 'fasta' or 'phylip'
+##' @param format 'auto', 'fasta', 'phylip' or 'nexus'
 ##' @param layout 'sequential' (one line per sequence) or 'interleaved'
-##' @param width line width for interleaved FASTA output
+##' @param width line width for interleaved FASTA/NEXUS output
 ##' @param ... currently unused
 ##' @return None (invisibly)
 ##' @export
@@ -151,17 +176,19 @@ seq_write <- function(x, file, format = "auto", layout = "sequential", width = 6
     layout <- match.arg(layout, c("sequential", "interleaved"))
     x <- .ensure_names(x)
     if (identical(tolower(format), "auto")) {
-        base <- sub("\\.(gz|bz2|xz)$", "", basename(file), ignore.case = TRUE)
-        ext <- tolower(sub("^.*\\.", "", base))
-        fmt <- if (ext %in% c("phy", "phylip")) "phylip" else "fasta"
+        fmt <- .format_from_ext(file)
+        if (!fmt %in% c("fasta", "phylip", "nexus")) fmt <- "fasta"
     } else {
         fmt <- .normalize_format(format)
-        if (!fmt %in% c("fasta", "phylip")) {
-            stop("seq_write supports only 'fasta' and 'phylip' formats", call. = FALSE)
+        if (!fmt %in% c("fasta", "phylip", "nexus")) {
+            stop("seq_write supports only 'fasta', 'phylip' and 'nexus' formats",
+                 call. = FALSE)
         }
     }
     if (fmt == "phylip") {
         phy_write(x, file, type = layout)
+    } else if (fmt == "nexus") {
+        nexus_write(x, file, layout = layout, width = width)
     } else if (layout == "interleaved") {
         fa_write_interleaved(x, file, width = width)
     } else {

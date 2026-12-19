@@ -4,14 +4,18 @@
 \alias{phy_write}
 \title{phy_write}
 \usage{
-phy_write(x, outfile, type = "sequential")
+phy_write(x, outfile, type = NULL, layout = NULL)
 }
 \arguments{
 \item{x}{XStringSet object}
 
 \item{outfile}{output file}
 
-\item{type}{one of interleaved and sequential}
+\item{type}{legacy alias for `layout`, kept for backward compatibility;
+supply either `type` or `layout`, not both}
+
+\item{layout}{one of "interleaved" and "sequential"; the recommended way
+to control the output layout (preferred over the legacy `type` alias)}
 }
 \value{
 None

@@ -6,25 +6,28 @@ Authors@R: c(
     )
 Description: Tools for reading, writing and manipulating biological sequences.
     A unified interface ('seq_read()' and 'seq_write()') detects common file
-    formats, including 'FASTA', 'PHYLIP', 'CLUSTAL', 'STOCKHOLM', 'MEGA' and
-    'GenBank', supports sequential and interleaved layouts where applicable,
+    formats, including 'FASTA', 'PHYLIP', 'CLUSTAL', 'STOCKHOLM', 'NEXUS',
+    'MEGA' and 'GenBank', supports sequential and interleaved layouts where applicable,
     and transparently handles 'gzip', 'bzip2' and 'xz' compressed files.
     Provides format conversion, sequence filtering and renaming, consensus
     sequences from alignments, pairwise Hamming distances, and summaries of
     sequence counts, lengths, GC content and ambiguous characters. Optional
     utilities align sequences with 'MUSCLE' and convert BAM alignment files
     into aligned sequences when the suggested Bioconductor packages are
-    installed. Nucleotide records can also be downloaded from 'NCBI' by
-    accession number.
+    installed. Nucleotide and protein records can be fetched from 'NCBI' with
+    'rentrez' by accession number, and sequence objects can be converted to
+    and from 'ape' 'DNAbin'/'AAbin' objects.
 Depends:
     R (>= 4.1.0)
 Imports:
     Biostrings,
     methods,
+    rentrez,
     stats,
     utils,
     yulab.utils (>= 0.2.5)
 Suggests:
+    ape,
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),
@@ -32,9 +35,7 @@ Suggests:
     GenomicRanges,
     IRanges,
     muscle,
-    Rsamtools,
-    prettydoc
-VignetteBuilder: knitr
+    Rsamtools
 ByteCompile: true
 URL: https://github.com/YuLab-SMU/seqmagick
 BugReports: https://github.com/YuLab-SMU/seqmagick/issues
